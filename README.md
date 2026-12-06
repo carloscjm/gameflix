@@ -76,7 +76,7 @@ O perfil para Snes9x 1.60 no Windows abre a ROM em tela cheia sem bordas. Com o 
 
 Durante a partida, pressione **Create + Options** (Xbox: **View + Menu**) para abrir a biblioteca. O emulador permanece aberto. O botão flutuante **Retomar** traz a partida de volta. Também é possível usar **quadrado / X** ou **F6** na biblioteca.
 
-Ao escolher outro título, selecione **Salvar no slot 9 e trocar**, **Fechar e trocar sem salvar** ou **Cancelar**. No Snes9x 1.60 para Windows, o Gameflix verifica a atualização do arquivo de estado antes de pedir o encerramento. Em outros emuladores, a opção de salvar retorna à partida para usar o salvamento próprio. O próximo jogo só abre quando o processo anterior termina. Esses comandos também estão na primeira página do Help.
+Ao escolher outro título, selecione **Salvar no slot 9 e trocar**, **Fechar e trocar sem salvar** ou **Cancelar**. No Snes9x 1.60 para Windows, o Gameflix verifica a atualização do arquivo de estado antes de pedir o encerramento. Em outros emuladores, a opção de salvar retorna à partida para usar o salvamento próprio. O próximo jogo só abre quando o processo anterior termina. Para sair com uma partida aberta, volte à lista de consoles e pressione **○ / B** ou feche a janela do Gameflix. Escolha salvar e fechar os dois, fechar sem salvar ou cancelar. O Gameflix aguarda o encerramento do emulador. Esses comandos também estão na primeira página do Help.
 
 Para usar o perfil em outra instalação, copie [snes9x-dualsense.conf](perfis/snes9x-dualsense.conf) para a pasta do executável do Snes9x. Em **Configurações → Editar console**, inclua estas três linhas em **Argumentos do emulador** e salve:
 

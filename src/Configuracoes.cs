@@ -144,6 +144,8 @@ internal sealed class Configuracoes : Panel
         }
     }
 
+    internal void MostrarAviso(string texto) { mensagem.Text = texto; }
+
     internal void Comando(Keys tecla)
     {
         if (tecla == Keys.Escape)

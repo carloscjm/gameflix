@@ -27,7 +27,7 @@ internal sealed class Gameflix : Form
     static readonly Color branco = Color.FromArgb(238, 245, 248), gelo = Color.FromArgb(163, 189, 202), verde = Color.FromArgb(108, 235, 192);
     readonly string[] titulos = { "Comandos durante a partida", "Adicionar um console", "Adicionar uma ROM", "Jogar pela Steam" };
     readonly string[] guias = {
-        "Super Nintendo • DualSense\nR3 salva no slot 9. L3 carrega esse ponto. Clique no touchpad para fechar o jogo.\n\nCreate + Options (Xbox: View + Menu) abre a biblioteca com o jogo em aberto. Para continuar, use o botão Retomar, quadrado/X ou F6. Ao escolher outro jogo, decida se deseja salvar antes de trocar.",
+        "Super Nintendo • DualSense\nR3 salva no slot 9. L3 carrega esse ponto. Clique no touchpad para fechar o jogo.\n\nCreate + Options (Xbox: View + Menu) abre a biblioteca com o jogo em aberto. Para continuar, use o botão Retomar, quadrado/X ou F6. Ao trocar de jogo ou sair do Gameflix, escolha se deseja salvar a partida.",
         "Abra Configurações pelo topo da biblioteca, por R1/RB ou por F2. Escolha Adicionar console, informe o nome e selecione o executável do emulador e a pasta dos jogos. Informe os formatos aceitos e salve. Para alterar o cadastro, selecione o console e escolha Editar console.",
         "Em Configurações, selecione o console e escolha a pasta onde suas ROMs já estão. Abra o console na biblioteca para ver os arquivos compatíveis dessa pasta. Para atualizar a lista de jogos, pressione Y, triângulo ou F5.",
         "Adicione Gameflix.exe à biblioteca Steam como jogo não Steam e inicie pelo Big Picture. Use o layout Gamepad no Steam Input. Configure tela cheia e um atalho de controle para encerrar cada emulador.\n\nPara transmitir, ative Remote Play no PC e abra o Gameflix pelo Steam Link no cliente. Ao fechar o emulador, você volta à biblioteca."
@@ -95,13 +95,15 @@ internal sealed class Gameflix : Form
         anterior = botoes;
         if (sessao != null && sessao.HasExited)
         {
-            bool trocar = fechando;
+            bool concluir = fechando;
             if (sessao.ExitCode != 0) aviso = "O emulador encerrou com código " + sessao.ExitCode + ".";
             sessao.Dispose();
             sessao = null;
             noMenu = confirmar = fechando = retomar.Visible = false;
+            if (concluir && proximo == null) { Close(); return; }
+            if (config != null) config.Show();
             Activate();
-            if (trocar) Iniciar(proximo, proximaRom);
+            if (concluir) Iniciar(proximo, proximaRom);
             Invalidate();
             return;
         }
@@ -110,7 +112,7 @@ internal sealed class Gameflix : Form
             if (espera.ElapsedMilliseconds < 8000) return;
             fechando = false;
             aviso = "O emulador continua aberto. Retome para conferir.";
-            retomar.Visible = true;
+            VoltarDaConfirmacao();
             Invalidate();
         }
         if (sessao != null && !noMenu)
@@ -136,6 +138,8 @@ internal sealed class Gameflix : Form
 
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
+        if (keyData == (Keys.Alt | Keys.F4)) { Close(); return true; }
+        if (confirmar || fechando) { Acao(keyData); return true; }
         if (noMenu && keyData == Keys.F6) { Acao(keyData); return true; }
         if (config != null)
         {
@@ -190,6 +194,12 @@ internal sealed class Gameflix : Form
         proximaRom = jogos[jogo];
         if (string.Equals(romAtiva, proximaRom, StringComparison.OrdinalIgnoreCase) && ativo.Nome == proximo.Nome)
         { Retomar(); return; }
+        ConfirmarEncerramento();
+    }
+
+    void ConfirmarEncerramento()
+    {
+        if (config != null) config.Hide();
         try { salvarDisponivel = JanelaJogo.SalvaSlot9(ativo); }
         catch (IOException) { salvarDisponivel = false; }
         confirmar = true;
@@ -198,18 +208,30 @@ internal sealed class Gameflix : Form
         escolha = 0;
     }
 
+    void VoltarDaConfirmacao()
+    {
+        confirmar = false;
+        if (config != null)
+        {
+            config.Show();
+            if (aviso.Length > 0) config.MostrarAviso(aviso);
+        }
+        retomar.Visible = true;
+        retomar.BringToFront();
+    }
+
     void Decidir(Keys tecla)
     {
         if (tecla == Keys.Up) escolha = Math.Max(0, escolha - 1);
         if (tecla == Keys.Down) escolha = Math.Min(2, escolha + 1);
         if (tecla == Keys.Escape || (tecla == Keys.Enter && escolha == 2))
-        { confirmar = false; retomar.Visible = true; }
+        { VoltarDaConfirmacao(); }
         else if (tecla == Keys.Enter)
         {
             try
             {
                 if (escolha == 0 && !salvarDisponivel)
-                { confirmar = false; Retomar(); return; }
+                { VoltarDaConfirmacao(); Retomar(); return; }
                 if (escolha == 0) JanelaJogo.Salvar(sessao, ativo, romAtiva);
                 if (!sessao.CloseMainWindow()) throw new IOException("O emulador não aceitou o pedido de fechar.");
                 confirmar = false;
@@ -217,7 +239,7 @@ internal sealed class Gameflix : Form
                 espera.Restart();
                 aviso = "Fechando a partida…";
             }
-            catch (Exception e) { confirmar = false; retomar.Visible = true; aviso = e.Message; }
+            catch (Exception e) { aviso = e.Message; VoltarDaConfirmacao(); }
         }
         Invalidate();
     }
@@ -227,9 +249,21 @@ internal sealed class Gameflix : Form
         if (sessao != null && !sessao.HasExited && e.CloseReason == CloseReason.UserClosing)
         {
             e.Cancel = true;
-            tela = Tela.Consoles;
-            aviso = "Retome e encerre a partida antes de sair do Gameflix.";
-            Invalidate();
+            if (!fechando && !(confirmar && proximo == null))
+            {
+                proximo = null;
+                proximaRom = null;
+                if (!noMenu)
+                {
+                    sessao.Refresh();
+                    if (sessao.MainWindowHandle != IntPtr.Zero) JanelaJogo.ShowWindowAsync(sessao.MainWindowHandle, 6);
+                    noMenu = true;
+                }
+                if (tela == Tela.Sair) tela = Tela.Consoles;
+                ConfirmarEncerramento();
+                Activate();
+                Invalidate();
+            }
         }
         base.OnFormClosing(e);
     }
@@ -272,7 +306,8 @@ internal sealed class Gameflix : Form
         }
         else if (tecla == Keys.Escape)
         {
-            if (tela == Tela.Consoles) tela = Tela.Sair;
+            if (tela == Tela.Consoles && sessao != null) Close();
+            else if (tela == Tela.Consoles) tela = Tela.Sair;
             else { tela = Tela.Consoles; Recarregar(); }
         }
         else if (tela == Tela.Help)
@@ -346,9 +381,10 @@ internal sealed class Gameflix : Form
         Texto(g, "Help", 22, tela == Tela.Help ? branco : gelo, 1095, 40, 105, 42);
         if (confirmar)
         {
-            Texto(g, "Salvar antes de trocar?", 50, branco, 64, 111, 1152, 72, true);
-            Texto(g, Path.GetFileNameWithoutExtension(romAtiva) + "  →  " + Path.GetFileNameWithoutExtension(proximaRom), 25, gelo, 64, 195, 1152, 60);
-            string[] opcoes = { salvarDisponivel ? "Salvar no slot 9 e trocar" : "Voltar ao jogo para salvar manualmente", "Fechar e trocar sem salvar", "Cancelar" };
+            bool sair = proximo == null;
+            Texto(g, sair ? "Salvar antes de sair do Gameflix?" : "Salvar antes de trocar?", 50, branco, 64, 111, 1152, 72, true);
+            Texto(g, Path.GetFileNameWithoutExtension(romAtiva) + (sair ? "  •  O emulador também será fechado." : "  →  " + Path.GetFileNameWithoutExtension(proximaRom)), 25, gelo, 64, 195, 1152, 60);
+            string[] opcoes = { salvarDisponivel ? (sair ? "Salvar no slot 9 e fechar os dois" : "Salvar no slot 9 e trocar") : "Voltar ao jogo para salvar manualmente", sair ? "Fechar os dois sem salvar" : "Fechar e trocar sem salvar", "Cancelar" };
             for (int i = 0; i < opcoes.Length; i++)
             {
                 int y = 270 + i * 70;
