@@ -10,6 +10,7 @@ internal sealed class Sistema
     internal string Nome, Executavel, Pasta, CaminhoExe, CaminhoRoms;
     internal string[] Argumentos;
     internal HashSet<string> Extensoes;
+    internal HashSet<string> Favoritos;
 
     static string Campo(XElement el, string chave)
     {
@@ -29,6 +30,7 @@ internal sealed class Sistema
         {
             var s = new Sistema();
             s.Nome = Campo(el, "nome");
+            s.Favoritos = new HashSet<string>(el.Elements("favorito").Select(f => f.Value), StringComparer.OrdinalIgnoreCase);
             if (!nomes.Add(s.Nome)) throw new FormatException("Console repetido: " + s.Nome);
             s.CaminhoExe = Campo(el, "emulador");
             s.CaminhoRoms = Campo(el, "roms");
@@ -81,6 +83,16 @@ internal sealed class Sistema
         AtualizarCadastro(arquivo, nome, delegate(XElement raiz, XElement el) {
             el.SetAttributeValue("roms", Path.GetFullPath(pasta));
         });
+    }
+
+    internal void DefinirFavorito(string arquivo, string jogo, bool marcar)
+    {
+        string nome = Path.GetFileName(jogo);
+        AtualizarCadastro(arquivo, Nome, delegate(XElement raiz, XElement el) {
+            el.Elements("favorito").Where(f => string.Equals(f.Value, nome, StringComparison.OrdinalIgnoreCase)).Remove();
+            if (marcar) el.Add(new XElement("favorito", nome));
+        });
+        if (marcar) Favoritos.Add(nome); else Favoritos.Remove(nome);
     }
 
     static void AtualizarCadastro(string arquivo, string original, Action<XElement, XElement> atualizar)

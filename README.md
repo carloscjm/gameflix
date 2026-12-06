@@ -70,6 +70,12 @@ O Gameflix também lê o DualSense diretamente pelo Windows via USB ou Bluetooth
 
 Durante a partida, o emulador recebe os comandos. Atribua uma combinação à ação **encerrar emulador** nele. O Gameflix aguarda o encerramento do processo para recuperar o foco.
 
+### Busca e favoritos
+
+Na biblioteca de um console, **Options / Menu / F3** abre o teclado virtual. Navegue com o direcional, confirme as letras com **× / A** e escolha **Buscar**. Também é possível digitar no teclado físico e pressionar Enter. A busca encontra partes do título e ignora diferenças de maiúsculas e acentos. Na lista, **○ / B / Esc** limpa o filtro.
+
+**Create / View / F4** marca ou desmarca o jogo selecionado. Com o mouse, clique na estrela da linha. Use **← / →** ou clique nas abas **Todos** e **Favoritos** para alternar. A busca filtra a aba atual. O Gameflix guarda os favoritos no cadastro do console, pelo nome do arquivo da ROM.
+
 ### Super Nintendo com DualSense
 
 O perfil para Snes9x 1.60 no Windows abre a ROM em tela cheia sem bordas. Com o DualSense como primeiro controle do emulador, pressione **R3** (clique no analógico direito) para salvar o ponto atual no slot 9 do jogo, **L3** (analógico esquerdo) para carregar esse ponto e **Create + Options** (Xbox: **View + Menu**) para fechar o emulador e voltar à biblioteca. Salvar novamente substitui o ponto anterior desse jogo e slot. Para sair e retomar depois, salve antes de fechar.

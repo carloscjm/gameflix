@@ -6,7 +6,7 @@ using System.Drawing.Drawing2D;
 using System.IO;
 using System.Windows.Forms;
 
-internal sealed class Gameflix : Form
+internal sealed partial class Gameflix : Form
 {
     enum Tela { Consoles, Jogos, Help, Sair }
     Tela tela;
@@ -27,9 +27,10 @@ internal sealed class Gameflix : Form
     readonly Timer timer = new Timer { Interval = 32 };
     readonly string arquivo = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "consoles.xml");
     static readonly Color branco = Color.FromArgb(238, 245, 248), gelo = Color.FromArgb(163, 189, 202), verde = Color.FromArgb(108, 235, 192);
-    readonly string[] titulos = { "Comandos durante a partida", "Adicionar um console", "Adicionar uma ROM", "Jogar pela Steam" };
+    readonly string[] titulos = { "Comandos durante a partida", "Busca e favoritos", "Adicionar um console", "Adicionar uma ROM", "Jogar pela Steam" };
     readonly string[] guias = {
         "Super Nintendo • DualSense\nR3 salva no slot 9. L3 carrega esse ponto. Clique no touchpad para abrir a biblioteca com a partida em aberto.\n\nCreate + Options (Xbox: View + Menu) fecha a partida e volta à biblioteca. Salve antes de fechar. Para continuar, use o botão Retomar, quadrado/X ou F6. Ao trocar de jogo ou sair do Gameflix, escolha se deseja salvar a partida.",
+        "Na lista de jogos, Options (Xbox: Menu) abre o teclado de busca. Use o direcional e confirme cada letra. Escolha Buscar para ver os resultados. Círculo/B limpa o filtro na lista.\n\nCreate (Xbox: View) marca ou desmarca o jogo selecionado. Use esquerda e direita para alternar entre Todos e Favoritos.",
         "Abra Configurações pelo topo da biblioteca, por R1/RB ou por F2. Escolha Adicionar console, informe o nome e selecione o executável do emulador e a pasta dos jogos. Informe os formatos aceitos e salve. Para alterar o cadastro, selecione o console e escolha Editar console.",
         "Em Configurações, selecione o console e escolha a pasta onde suas ROMs já estão. Abra o console na biblioteca para ver os arquivos compatíveis dessa pasta. Para atualizar a lista de jogos, pressione Y, triângulo ou F5.",
         "Adicione Gameflix.exe à biblioteca Steam como jogo não Steam e inicie pelo Big Picture. Use o layout Gamepad no Steam Input. Configure tela cheia e um atalho de controle para encerrar cada emulador.\n\nPara transmitir, ative Remote Play no PC e abra o Gameflix pelo Steam Link no cliente. Ao fechar o emulador, você volta à biblioteca."
@@ -71,8 +72,9 @@ internal sealed class Gameflix : Form
         {
             if (tela == Tela.Jogos)
             {
-                jogos = sistemas[console].Jogos();
-                jogo = Math.Min(jogo, Math.Max(0, jogos.Count - 1));
+                string manter = jogos.Count > 0 ? jogos[jogo] : null;
+                biblioteca = sistemas[console].Jogos();
+                Filtrar(manter);
             }
             else
             {
@@ -82,7 +84,7 @@ internal sealed class Gameflix : Form
         }
         catch (Exception e)
         {
-            if (tela == Tela.Jogos) jogos.Clear(); else sistemas.Clear();
+            if (tela == Tela.Jogos) { biblioteca.Clear(); jogos.Clear(); } else sistemas.Clear();
             aviso = e is DirectoryNotFoundException ? "Pasta de ROMs indisponível. Reconecte a unidade ou escolha a pasta em Configurações." : e.Message;
         }
         Invalidate();
@@ -125,7 +127,9 @@ internal sealed class Gameflix : Form
             return;
         }
         if (!ContainsFocus) return;
-        if ((novos & 16384) != 0 && noMenu) Acao(Keys.F6);
+        if ((novos & 16) != 0 && tela == Tela.Jogos) Acao(Keys.F3);
+        else if ((novos & 32) != 0 && tela == Tela.Jogos) Acao(Keys.F4);
+        else if ((novos & 16384) != 0 && noMenu) Acao(Keys.F6);
         else if ((novos & 4096) != 0) Acao(Keys.Enter);
         else if ((novos & 8192) != 0) Acao(Keys.Escape);
         else if ((novos & 32768) != 0) Acao(Keys.F5);
@@ -141,6 +145,16 @@ internal sealed class Gameflix : Form
     {
         if (keyData == (Keys.Alt | Keys.F4)) { Close(); return true; }
         if (confirmar || fechando) { Acao(keyData); return true; }
+        if (teclado)
+        {
+            switch (keyData)
+            {
+                case Keys.Enter: FecharBusca(true); return true;
+                case Keys.Up: case Keys.Down: case Keys.Left: case Keys.Right:
+                case Keys.Back: case Keys.F3: case Keys.Escape: NavegarTeclado(keyData); return true;
+                default: return base.ProcessCmdKey(ref msg, keyData);
+            }
+        }
         if (noMenu && keyData == Keys.F6) { Acao(keyData); return true; }
         if (config != null)
         {
@@ -310,8 +324,22 @@ internal sealed class Gameflix : Form
     {
         if (fechando) return;
         if (confirmar) { Decidir(tecla); return; }
+        if (teclado) { NavegarTeclado(tecla); return; }
         if (tecla == Keys.F6 && noMenu) { Retomar(); return; }
         if (config != null) { config.Comando(tecla); return; }
+        if (tela == Tela.Jogos)
+        {
+            switch (tecla)
+            {
+                case Keys.F3: AbrirBusca(); return;
+                case Keys.F4: Favoritar(); return;
+                case Keys.Left: AbaFavoritos(false); return;
+                case Keys.Right: AbaFavoritos(true); return;
+                case Keys.Escape:
+                    if (consulta.Length > 0) { consulta = ""; jogo = 0; Filtrar(); return; }
+                    break;
+            }
+        }
         if (tecla == Keys.F2 && tela != Tela.Sair)
         {
             config = new Configuracoes(arquivo, sistemas.Count > 0 ? sistemas[console].Nome : null, delegate(string selecionado) {
@@ -360,7 +388,7 @@ internal sealed class Gameflix : Form
             if (tela == Tela.Consoles && sistemas.Count > 0)
             {
                 console = Math.Max(0, Math.Min(sistemas.Count - 1, console + passo));
-                if (tecla == Keys.Enter) { tela = Tela.Jogos; jogo = 0; Recarregar(); }
+                if (tecla == Keys.Enter) { tela = Tela.Jogos; jogo = 0; consulta = ""; soFavoritos = false; jogos.Clear(); Recarregar(); }
             }
             else if (tela == Tela.Jogos && jogos.Count > 0)
             {
@@ -397,6 +425,31 @@ internal sealed class Gameflix : Form
             { escolha = linha; Decidir(Keys.Enter); }
             return;
         }
+        if (teclado)
+        {
+            for (int l = 0; l < linhas.Length; l++)
+                for (int c = 0; c < linhas[l].Length; c++)
+                    if (AreaTecla(l, c).Contains((int)x, (int)y))
+                    { linhaTecla = l; colunaTecla = c; UsarTecla(); return; }
+            return;
+        }
+        if (tela == Tela.Jogos && y >= 177 && y <= 227)
+        {
+            if (x >= 64 && x < 214) AbaFavoritos(false);
+            if (x >= 214 && x < 408) AbaFavoritos(true);
+            if (x >= 408 && x < 910) AbrirBusca();
+            return;
+        }
+        if (tela == Tela.Jogos && x >= 64 && x < 1216 && y >= 242 && y < 557)
+        {
+            int indice = Math.Max(0, jogo - 4) + (int)(y - 242) / 63;
+            if (indice < jogos.Count && (y - 242) % 63 < 55)
+            {
+                jogo = indice;
+                if (x >= 1136) Favoritar(); else Invalidate();
+            }
+            return;
+        }
         if (y < 30 || y > 85) return;
         if (x >= 865 && x < 1080) Acao(Keys.F2);
         else if (x >= 1095 && x <= 1200 && tela != Tela.Help) Acao(Keys.Tab);
@@ -431,6 +484,7 @@ internal sealed class Gameflix : Form
             }
             return;
         }
+        if (teclado) { DesenharTeclado(g); return; }
         string titulo = tela == Tela.Jogos ? sistemas[console].Nome : tela == Tela.Help ? titulos[pagina] : tela == Tela.Sair ? "Sair do Gameflix?" : "Seus consoles";
         Texto(g, titulo, 52, branco, 62, 110, 1154, 78, true);
         string rodape = "↑ ↓  Selecionar     A / Enter  Abrir     B / Esc  Voltar     LB / Tab  Help     RB / F2  Config.     Y / F5  Atualizar";
@@ -445,9 +499,17 @@ internal sealed class Gameflix : Form
             bool lista = tela == Tela.Consoles;
             int total = lista ? sistemas.Count : jogos.Count;
             int atual = lista ? console : jogo;
-            Texto(g, total + (lista ? " consoles" : " jogos"), 22, gelo, 64, 186, 1100, 36);
+            if (lista) Texto(g, total + " consoles", 22, gelo, 64, 186, 1100, 36);
+            else
+            {
+                Texto(g, "Todos", 24, soFavoritos ? gelo : verde, 64, 184, 140, 42, !soFavoritos);
+                Texto(g, "Favoritos", 24, soFavoritos ? verde : gelo, 214, 184, 170, 42, soFavoritos);
+                Texto(g, consulta.Length == 0 ? "Buscar…" : "Busca: " + consulta, 24, branco, 408, 184, 500, 42);
+                Texto(g, total + " jogos", 22, gelo, 1024, 186, 192, 42);
+                rodape = "← →  Abas     × / A  Jogar     Options / F3  Buscar     Create / F4  ★ Favoritar     ○ / B  Voltar";
+            }
             if (total == 0 && aviso.Length == 0)
-                Texto(g, lista ? "Cadastre seu primeiro console. Veja o Help." : "Adicione uma ROM a esta biblioteca. Veja o Help.", 30, branco, 64, 290, 1140, 90);
+                Texto(g, lista ? "Cadastre seu primeiro console. Veja o Help." : consulta.Length > 0 ? "Nenhum jogo encontrado. Volte para limpar a busca." : soFavoritos ? "Seus favoritos aparecerão aqui. Marque um jogo na aba Todos." : "Adicione uma ROM a esta biblioteca. Veja o Help.", 30, branco, 64, 290, 1140, 90);
             int inicio = Math.Max(0, atual - 4);
             for (int i = inicio; i < Math.Min(total, inicio + 5); i++)
             {
@@ -455,7 +517,9 @@ internal sealed class Gameflix : Form
                 bool foco = i == atual;
                 using (var pincel = new SolidBrush(foco ? verde : Color.FromArgb(33, 53, 68)))
                     g.FillRectangle(pincel, 64, y, 1152, 55);
-                Texto(g, lista ? sistemas[i].Nome : Path.GetFileNameWithoutExtension(jogos[i]), 27, foco ? BackColor : branco, 86, y + 8, 1080, 42, foco);
+                Texto(g, lista ? sistemas[i].Nome : Path.GetFileNameWithoutExtension(jogos[i]), 27, foco ? BackColor : branco, 86, y + 8, lista ? 1080 : 1030, 42, foco);
+                if (!lista) Texto(g, sistemas[console].Favoritos.Contains(Path.GetFileName(jogos[i])) ? "★" : "☆", 29,
+                    foco ? BackColor : verde, 1152, y + 7, 54, 43);
             }
             Texto(g, aviso, 21, Color.Wheat, 64, 565, 1152, 77);
         }

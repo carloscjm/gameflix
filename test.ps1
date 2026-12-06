@@ -66,6 +66,26 @@ try {
         if (!$p.WaitForExit(5000) -or (Get-Content -Encoding UTF8 (Join-Path $dir recebido.txt)) -ne $externa) { throw 'Execução pelo caminho original' }
         if (!(Test-Path $rom) -or (Test-Path (Join-Path $dir 'Outro jogo.ROM'))) { throw 'Cópia ou movimentação inesperada' }
     } finally { $form.Dispose() }
+    # Drive the library through the same actions dispatched by the controller.
+    $tela = $asm.GetType('Gameflix')
+    $app = [Activator]::CreateInstance($tela, $true)
+    try {
+        $tela.GetField('arquivo', $instance).SetValue($app, [string]$xml)
+        $tela.GetMethod('Recarregar', $instance).Invoke($app, @())
+        $acao = $tela.GetMethod('Acao', $instance)
+        $visiveis = $tela.GetField('jogos', $instance)
+        $alvoBusca = Join-Path $dir 'Áventura.rom'
+        New-Item -ItemType File -Path $alvoBusca | Out-Null
+        foreach ($tecla in 'Enter','F3','Down','Enter','F3') {
+            $acao.Invoke($app, @([Windows.Forms.Keys]$tecla))
+        }
+        if ($visiveis.GetValue($app).Count -ne 1 -or $visiveis.GetValue($app)[0] -ne $alvoBusca) { throw 'Busca por A no teclado virtual' }
+        foreach ($tecla in 'F4','Escape','Right') { $acao.Invoke($app, @([Windows.Forms.Keys]$tecla)) }
+        $gravados = $ler.Invoke($null, [string[]]@($xml))
+        if ($visiveis.GetValue($app).Count -ne 1 -or !$tipo.GetField('Favoritos',$instance).GetValue($gravados[0]).Contains('Áventura.rom')) { throw 'Favorito persistido' }
+        $acao.Invoke($app, @([Windows.Forms.Keys]::F4))
+        if ($visiveis.GetValue($app).Count -ne 0) { throw 'Remoção de favorito' }
+    } finally { $app.Dispose() }
     (Get-Content $xml -Raw -Encoding UTF8).Replace('Zeta', 'alfa') | Set-Content $xml -Encoding UTF8
     $duplicado = $false
     try { $ler.Invoke($null, [string[]]@($xml)) } catch { $duplicado = $_.Exception.GetBaseException().Message -like 'Console repetido*' }
