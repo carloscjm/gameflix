@@ -43,6 +43,8 @@ internal static class Pad
 
     internal const int Touchpad = 1 << 16;
     internal const int EncerrarJogo = 1 << 17;
+    internal const int Carregar = 1 << 18;
+    internal const int Salvar = 1 << 19;
 
     [DllImport("user32.dll")]
     static extern short GetAsyncKeyState(int tecla);
@@ -66,6 +68,8 @@ internal static class Pad
         if ((botoes & 256) != 0) resultado |= 32;
         if ((botoes & 512) != 0) resultado |= 16;
         if (sony && (botoes & (1u << 13)) != 0) resultado |= Touchpad;
+        if (sony && (botoes & (1u << 10)) != 0) resultado |= Carregar;
+        if (sony && (botoes & (1u << 11)) != 0) resultado |= Salvar;
         if ((botoes & 768) == 768) resultado |= EncerrarJogo;
         // Sony reports Square, Cross, Circle, Triangle, L1, R1 in that order.
         if ((botoes & (sony ? 2u : 1u)) != 0) resultado |= 4096;
@@ -159,6 +163,8 @@ internal static class Pad
             xinput = true;
             botoes |= e.botoes;
             if ((e.botoes & 48) == 48) botoes |= EncerrarJogo;
+            if ((e.botoes & 0x40) != 0) botoes |= Carregar;
+            if ((e.botoes & 0x80) != 0) botoes |= Salvar;
             if (e.ly > 18000) botoes |= 1;
             if (e.ly < -18000) botoes |= 2;
             if (e.lx < -18000) botoes |= 4;
@@ -172,7 +178,7 @@ internal static class Pad
         else if (tipo != "Controle PlayStation" || entradaMenu.UsouXInput) Fonte = "Controle XInput";
         else Fonte = tipo;
         // Preserve the Steam layout for game shortcuts, including the independent touchpad.
-        int partida = xinput ? botoes | (hid & Touchpad) : hid;
+        int partida = xinput ? botoes | (hid & (Touchpad | Carregar | Salvar)) : hid;
         if (GetAsyncKeyState(0x7A) < 0) partida |= Touchpad;
         int novosPartida = partida & ~partidaAnterior;
         partidaAnterior = partida;

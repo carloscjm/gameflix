@@ -120,7 +120,7 @@ snes9x-dualsense.conf
 {rom}
 ```
 
-O perfil usa a numeração de botões do DualSense nativo no Windows. Se o Steam Input apresentar um controle Xbox virtual, touchpad e Options podem emitir o mesmo comando. Em **Layout do controle** do atalho Gameflix, atribua apenas **F11** ao clique do touchpad, **View/Back** a Create e **Menu/Start** a Options. O Gameflix reconhece F11 durante a partida. O botão PS continua disponível para a Steam. [Documentação da Valve sobre emulação de gamepad](https://partner.steamgames.com/doc/features/steam_controller/steam_input_gamepad_emulation_bestpractices)
+O Gameflix aciona o save e o load do Snes9x diretamente ao detectar L3 e R3 no DualSense físico ou no controle virtual XInput. Se o Steam Input apresentar um controle Xbox virtual, touchpad e Options podem emitir o mesmo comando. Em **Layout do controle** do atalho Gameflix, atribua **F11** ao clique do touchpad, **L3** e **R3** aos cliques dos analógicos, **View/Back** a Create e **Menu/Start** a Options. O Gameflix reconhece F11 durante a partida. O botão PS continua disponível para a Steam. [Documentação da Valve sobre emulação de gamepad](https://partner.steamgames.com/doc/features/steam_controller/steam_input_gamepad_emulation_bestpractices)
 
 ## Steam Big Picture e Remote Play
 

@@ -29,7 +29,7 @@ internal sealed partial class Gameflix : Form
     static readonly Color branco = Color.FromArgb(238, 245, 248), gelo = Color.FromArgb(163, 189, 202), verde = Color.FromArgb(108, 235, 192);
     readonly string[] titulos = { "Comandos durante a partida", "Busca e favoritos", "Adicionar um console", "Adicionar uma ROM", "Jogar pela Steam" };
     readonly string[] guias = {
-        "Super Nintendo • DualSense\nR3 salva no slot 9. L3 carrega esse ponto. Clique no touchpad para abrir a biblioteca com a partida em aberto.\n\nCreate + Options (Xbox: View + Menu) fecha a partida e volta à biblioteca. Salve antes de fechar. Para continuar, use o botão Retomar, quadrado/X ou F6. Ao trocar de jogo ou sair do Gameflix, escolha se deseja salvar a partida.",
+        "Super Nintendo • DualSense\nR3 salva no slot 9. L3 carrega esse ponto. Clique no touchpad para abrir a biblioteca com a partida em aberto.\n\nNo Big Picture, defina o clique do touchpad como F11 no layout do atalho Gameflix. Deixe L3 e R3 como cliques dos analógicos.\n\nCreate + Options fecha a partida. Para continuar, use Retomar ou quadrado/X.",
         "Na lista de jogos, Options (Xbox: Menu) abre o teclado de busca. Use o direcional e confirme cada letra. Escolha Buscar para ver os resultados. Círculo/B limpa o filtro na lista.\n\nCreate (Xbox: View) marca ou desmarca o jogo selecionado. Use esquerda e direita para alternar entre Todos e Favoritos.",
         "Abra Configurações pelo topo da biblioteca, por R1/RB ou por F2. Escolha Adicionar console, informe o nome e selecione o executável do emulador e a pasta dos jogos. Informe os formatos aceitos e salve. Para alterar o cadastro, selecione o console e escolha Editar console.",
         "Em Configurações, selecione o console e escolha a pasta onde suas ROMs já estão. Abra o console na biblioteca para ver os arquivos compatíveis dessa pasta. Para atualizar a lista de jogos, pressione Y, triângulo ou F5.",
@@ -187,6 +187,16 @@ internal sealed partial class Gameflix : Form
     void ComandoDaPartida(int novos)
     {
         if ((novos & Pad.Touchpad) != 0) { AbrirMenu(); return; }
+        if ((novos & (Pad.Salvar | Pad.Carregar)) != 0 && JanelaJogo.SalvaSlot9(ativo))
+        {
+            try
+            {
+                JanelaJogo.EstadoSlot9(sessao, ativo, romAtiva, (novos & Pad.Salvar) != 0);
+                aviso = "";
+            }
+            catch (Exception e) { aviso = e.Message; AbrirMenu(); }
+            return;
+        }
         if ((novos & Pad.EncerrarJogo) == 0) return;
         sessao.Refresh();
         if (sessao.MainWindowHandle == IntPtr.Zero || JanelaJogo.GetForegroundWindow() != sessao.MainWindowHandle) return;

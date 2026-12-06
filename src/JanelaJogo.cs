@@ -50,7 +50,7 @@ internal static class JanelaJogo
         return pasta;
     }
 
-    internal static void Salvar(Process processo, Sistema sistema, string rom)
+    internal static void EstadoSlot9(Process processo, Sistema sistema, string rom, bool salvar)
     {
         string baseDir = Path.GetDirectoryName(sistema.Executavel);
         string pasta = PastaEstados(Path.Combine(baseDir, "snes9x.conf"), "Saves");
@@ -59,12 +59,18 @@ internal static class JanelaJogo
                 pasta = PastaEstados(Path.Combine(baseDir, sistema.Argumentos[++i]), pasta);
         string destino = Path.Combine(baseDir, pasta, Path.GetFileNameWithoutExtension(rom) + ".009");
         DateTime antes = File.GetLastWriteTimeUtc(destino);
+        if (!salvar && !File.Exists(destino)) throw new IOException("Ainda não há um save no slot 9 deste jogo.");
         // Snes9x 1.60 for Windows: ID_FILE_SAVE9 invokes FreezeUnfreezeSlot(9, TRUE).
         UIntPtr resultado;
-        if (SendMessageTimeout(processo.MainWindowHandle, 0x111, (IntPtr)44009, IntPtr.Zero, 2, 4000, out resultado) == IntPtr.Zero)
-            throw new IOException("O Snes9x não respondeu ao pedido de salvar.");
+        if (SendMessageTimeout(processo.MainWindowHandle, 0x111, (IntPtr)(salvar ? 44009 : 44029), IntPtr.Zero, 2, 4000, out resultado) == IntPtr.Zero)
+            throw new IOException("O Snes9x não respondeu ao comando de estado.");
         var estado = new FileInfo(destino);
-        if (!estado.Exists || estado.Length == 0 || estado.LastWriteTimeUtc == antes)
+        if (salvar && (!estado.Exists || estado.Length == 0 || estado.LastWriteTimeUtc == antes))
             throw new IOException("O Gameflix não conseguiu confirmar o save no slot 9. Retome o jogo para conferir.");
+    }
+
+    internal static void Salvar(Process processo, Sistema sistema, string rom)
+    {
+        EstadoSlot9(processo, sistema, rom, true);
     }
 }
