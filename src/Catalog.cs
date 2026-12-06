@@ -123,7 +123,7 @@ internal sealed class Sistema
 
     internal Process Iniciar(string jogo)
     {
-        if (!File.Exists(Executavel)) throw new FileNotFoundException("Confira o executável em consoles.xml: " + Executavel);
+        if (!File.Exists(Executavel)) throw new FileNotFoundException("Emulador de " + Nome + " não encontrado. Em Configurações → Editar console, escolha o executável e salve.");
         if (!File.Exists(jogo)) throw new FileNotFoundException("ROM ausente: " + jogo);
         return Process.Start(new ProcessStartInfo(Executavel, string.Join(" ", Argumentos.Select(a => Citar(a == "{rom}" ? jogo : a))))
         {
