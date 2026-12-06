@@ -78,6 +78,8 @@ Na biblioteca de um console, **Options / Menu / F3** abre o teclado virtual. Nav
 
 ### Super Nintendo com DualSense
 
+Em consoles com controle digital, associe as direções do jogador 1 ao **D-pad** no perfil de entrada do emulador. No Super Nintendo, o perfil do Gameflix já associa as quatro direções e as diagonais à cruz direcional do DualSense.
+
 O perfil para Snes9x 1.60 no Windows abre a ROM em tela cheia sem bordas. Com o DualSense como primeiro controle do emulador, pressione **R3** (clique no analógico direito) para salvar o ponto atual no slot 9 do jogo, **L3** (analógico esquerdo) para carregar esse ponto e **Create + Options** (Xbox: **View + Menu**) para fechar o emulador e voltar à biblioteca. Salvar novamente substitui o ponto anterior desse jogo e slot. Para sair e retomar depois, salve antes de fechar.
 
 Durante a partida, **clique no touchpad** para abrir a biblioteca. O emulador permanece aberto. O botão flutuante **Retomar** traz a partida de volta. Também é possível usar **quadrado / X** ou **F6** na biblioteca.
