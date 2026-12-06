@@ -86,6 +86,20 @@ try {
         $acao.Invoke($app, @([Windows.Forms.Keys]::F4))
         if ($visiveis.GetValue($app).Count -ne 0) { throw 'Remoção de favorito' }
     } finally { $app.Dispose() }
+    $amostra = $lista[1]
+    $tipo.GetMethod('SalvarAparencia', $instance).Invoke($amostra, [string[]]@($xml, 'capa.png', 'fundo.jpg', '#112233', '#334455'))
+    $reaberto = $ler.Invoke($null, [string[]]@($xml))[1]
+    foreach ($par in @(@('Capa','capa.png'), @('Fundo','fundo.jpg'), @('CorInicio','#112233'), @('CorFim','#334455'))) {
+        if ($tipo.GetField($par[0],$instance).GetValue($reaberto) -ne $par[1]) { throw 'Persistência da aparência' }
+    }
+    $ps3 = Join-Path $dir ps3.xml
+    '<biblioteca><console nome="PS3" estrutura="ps3" emulador="teste.exe" roms="." extensoes=".self,.elf"><arg>{rom}</arg></console></biblioteca>' | Set-Content $ps3
+    $boot = Join-Path $dir 'Disco A\PS3_GAME\USRDIR\EBOOT.BIN'
+    New-Item -ItemType Directory -Path (Split-Path $boot) -Force | Out-Null
+    New-Item -ItemType File -Path $boot | Out-Null
+    $perfilPs3 = $ler.Invoke($null,[string[]]@($ps3))[0]
+    $discos = $tipo.GetMethod('Jogos',$instance).Invoke($perfilPs3,@())
+    if ($discos.Count -ne 1 -or $discos[0] -ne $boot) { throw 'Biblioteca PS3' }
     (Get-Content $xml -Raw -Encoding UTF8).Replace('Zeta', 'alfa') | Set-Content $xml -Encoding UTF8
     $duplicado = $false
     try { $ler.Invoke($null, [string[]]@($xml)) } catch { $duplicado = $_.Exception.GetBaseException().Message -like 'Console repetido*' }

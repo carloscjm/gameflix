@@ -1,7 +1,34 @@
-<?xml version="1.0" encoding="utf-8"?>
-<biblioteca>
-  <!-- Copie este bloco para cada console. Use o executável real do emulador. -->
-  <console nome="Super Nintendo" emulador="emuladores\snes\snes9x-x64.exe" roms="roms\snes" extensoes=".sfc,.smc">
+<?xml version='1.0' encoding='utf-8'?>
+<biblioteca versaoPerfis="2">
+  <console nome="Super Nintendo" emulador="emuladores\snes\snes9x-x64.exe" roms="roms\snes" extensoes=".sfc,.smc" capa="capas\snes.jpg" corInicio="#473866" corFim="#101522">
+    <arg>{rom}</arg>
+  </console>
+  <console nome="PlayStation 1" emulador="emuladores\ps1\duckstation-qt-x64-ReleaseLTCG.exe" roms="roms\ps1" extensoes=".cue,.chd,.m3u,.pbp" capa="capas\ps1.jpg" corInicio="#723C46" corFim="#0E1420">
+    <arg>-batch</arg>
+    <arg>-fullscreen</arg>
+    <arg>{rom}</arg>
+  </console>
+  <console nome="PlayStation 2" emulador="emuladores\ps2\pcsx2-qt.exe" roms="roms\ps2" extensoes=".iso,.chd,.cso,.bin,.gz" capa="capas\ps2.jpg" corInicio="#263D80" corFim="#0E1420">
+    <arg>-batch</arg>
+    <arg>-fullscreen</arg>
+    <arg>{rom}</arg>
+  </console>
+  <console nome="PlayStation 3" emulador="emuladores\ps3\rpcs3.exe" roms="roms\ps3" extensoes=".self,.elf" capa="capas\ps3.jpg" corInicio="#622433" corFim="#0E1420" estrutura="ps3">
+    <arg>--no-gui</arg>
+    <arg>{rom}</arg>
+  </console>
+  <console nome="Nintendo 64" emulador="emuladores\n64\RMG.exe" roms="roms\n64" extensoes=".n64,.v64,.z64,.zip,.7z" capa="capas\n64.jpg" corInicio="#185746" corFim="#0E1420">
+    <arg>--fullscreen</arg>
+    <arg>--quit-after-emulation</arg>
+    <arg>{rom}</arg>
+  </console>
+  <console nome="GameCube" emulador="emuladores\gamecube\Dolphin.exe" roms="roms\gamecube" extensoes=".iso,.gcm,.rvz,.gcz,.wia,.ciso" capa="capas\gamecube.jpg" corInicio="#50356B" corFim="#0E1420">
+    <arg>-b</arg>
+    <arg>-e</arg>
+    <arg>{rom}</arg>
+  </console>
+  <console nome="Mega Drive" emulador="emuladores\megadrive\blastem.exe" roms="roms\megadrive" extensoes=".md,.gen,.bin,.smd" capa="capas\megadrive.jpg" corInicio="#744724" corFim="#0E1420">
+    <arg>-f</arg>
     <arg>{rom}</arg>
   </console>
 </biblioteca>

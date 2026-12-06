@@ -5,7 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Windows.Forms;
 
-internal sealed class Configuracoes : Panel
+internal sealed partial class Configuracoes : Panel
 {
     readonly string arquivo;
     readonly Action<string> voltar;
@@ -88,6 +88,7 @@ internal sealed class Configuracoes : Panel
         seletor.Items.AddRange(sistemas.Select(s => s.Nome).ToArray());
         if (sistemas.Count > 0) seletor.SelectedIndex = Math.Max(0, seletor.FindStringExact(selecionado ?? ""));
         Botao("Editar console", delegate { Editar(Atual); }).Enabled = Atual != null;
+        Botao("Aparência do console", delegate { Aparencia(Atual); }).Enabled = Atual != null;
         Botao("Escolher pasta de ROMs…", EscolherPasta).Enabled = Atual != null;
         Botao("Voltar à biblioteca", delegate { voltar(Atual == null ? null : Atual.Nome); });
         novo.Select();

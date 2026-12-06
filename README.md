@@ -20,7 +20,27 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 .\build\Gameflix.exe
 ```
 
-A pasta `build` é portátil. Mantenha `Gameflix.exe` e `consoles.xml` juntos em uma pasta de sua escolha. A primeira compilação copia o exemplo para lá. Compilações seguintes preservam o seu cadastro. O exemplo Super Nintendo aparece na tela inicial e aguarda seus arquivos.
+A pasta `build` é portátil. Mantenha `Gameflix.exe`, `consoles.xml` e a pasta `capas` juntos em uma pasta de sua escolha. A primeira compilação copia o exemplo para lá. Compilações seguintes preservam o seu cadastro. O catálogo inicial contém sete consoles. Ao atualizar um catálogo anterior, o build acrescenta os perfis e preserva os favoritos e os caminhos existentes.
+
+## Galeria de consoles
+
+Use o direcional para percorrer as capas e confirme para abrir a biblioteca. Em **Configurações → selecione o console → Aparência do console**, escolha a capa, a imagem de fundo e as duas cores do degradê. Confira a prévia e selecione **Salvar aparência**. Para exibir apenas as cores, selecione **Usar somente degradê**. As imagens personalizadas são lidas dos caminhos escolhidos.
+
+| Console | Perfil de emulador | Exemplos de jogos aceitos |
+| --- | --- | --- |
+| PlayStation 1 | DuckStation | CUE, CHD, M3U, PBP |
+| PlayStation 2 | PCSX2 | ISO, CSO, CHD em versões compatíveis |
+| PlayStation 3 | RPCS3 | Jogos em pastas e executáveis ELF/SELF |
+| Nintendo 64 | RMG | Z64, N64, V64, ZIP e 7Z |
+| GameCube | Dolphin | ISO, GCM, RVZ |
+| Mega Drive | BlastEm | MD, GEN, BIN, SMD |
+| Super Nintendo | Snes9x | SFC, SMC |
+
+Os caminhos do catálogo distribuído são relativos à pasta do Gameflix. Use **Editar console** para indicar os executáveis instalados no seu PC. Ajuste BIOS, firmware e controles no emulador quando necessário. No PCSX2 1.4, use `--nogui` e `--fullscreen`; o exemplo do repositório usa os argumentos do PCSX2 Qt.
+
+Para PS3, aponte para a coleção que contém uma pasta por jogo. O Gameflix reconhece `Jogo/PS3_GAME/USRDIR/EBOOT.BIN` e `Jogo/USRDIR/EBOOT.BIN` e abre o executável correspondente. Para discos montados pelo Windows, mantenha a unidade disponível na letra cadastrada.
+
+As sete capas em `capas/` foram geradas com ImageGen. O conjunto usa o mesmo enquadramento de estúdio em três quartos, com um console por imagem, fundo colorido e sem texto sobreposto.
 
 ## Gerenciar pela interface
 

@@ -24,8 +24,8 @@ internal sealed partial class Gameflix
     {
         var favoritos = sistemas[console].Favoritos;
         jogos = biblioteca.Where(caminho =>
-            (!soFavoritos || favoritos.Contains(Path.GetFileName(caminho))) &&
-            CultureInfo.CurrentCulture.CompareInfo.IndexOf(Path.GetFileNameWithoutExtension(caminho),
+            (!soFavoritos || favoritos.Contains(sistemas[console].ChaveJogo(caminho))) &&
+            CultureInfo.CurrentCulture.CompareInfo.IndexOf(Sistema.Titulo(caminho),
                 consulta.Trim(), CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0).ToList();
         int indice = manter == null ? -1 : jogos.IndexOf(manter);
         jogo = indice >= 0 ? indice : Math.Min(jogo, Math.Max(0, jogos.Count - 1));
@@ -47,7 +47,7 @@ internal sealed partial class Gameflix
         string caminho = jogos[jogo];
         try
         {
-            sistema.DefinirFavorito(arquivo, caminho, !sistema.Favoritos.Contains(Path.GetFileName(caminho)));
+            sistema.DefinirFavorito(arquivo, caminho, !sistema.Favoritos.Contains(sistemas[console].ChaveJogo(caminho)));
             aviso = "";
             Filtrar(caminho);
         }

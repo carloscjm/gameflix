@@ -11,6 +11,8 @@ internal sealed class Sistema
     internal string[] Argumentos;
     internal HashSet<string> Extensoes;
     internal HashSet<string> Favoritos;
+    internal string Capa, Fundo, CorInicio, CorFim;
+    bool pastasPs3;
 
     static string Campo(XElement el, string chave)
     {
@@ -30,6 +32,11 @@ internal sealed class Sistema
         {
             var s = new Sistema();
             s.Nome = Campo(el, "nome");
+            s.Capa = (string)el.Attribute("capa") ?? "";
+            s.Fundo = (string)el.Attribute("fundo") ?? "";
+            s.CorInicio = (string)el.Attribute("corInicio") ?? "#213D50";
+            s.CorFim = (string)el.Attribute("corFim") ?? "#101522";
+            s.pastasPs3 = (string)el.Attribute("estrutura") == "ps3";
             s.Favoritos = new HashSet<string>(el.Elements("favorito").Select(f => f.Value), StringComparer.OrdinalIgnoreCase);
             if (!nomes.Add(s.Nome)) throw new FormatException("Console repetido: " + s.Nome);
             s.CaminhoExe = Campo(el, "emulador");
@@ -46,8 +53,41 @@ internal sealed class Sistema
 
     internal List<string> Jogos()
     {
-        return Directory.EnumerateFiles(Pasta).Where(f => Extensoes.Contains(Path.GetExtension(f)))
-            .OrderBy(f => Path.GetFileName(f), StringComparer.CurrentCultureIgnoreCase).ToList();
+        var arquivos = Directory.EnumerateFiles(Pasta).Where(f => Extensoes.Contains(Path.GetExtension(f)));
+        if (pastasPs3)
+        {
+            var pastas = Directory.EnumerateDirectories(Pasta).Concat(new[] { Pasta });
+            arquivos = arquivos.Concat(pastas.SelectMany(p => new[] {
+                Path.Combine(p, "PS3_GAME", "USRDIR", "EBOOT.BIN"), Path.Combine(p, "USRDIR", "EBOOT.BIN")
+            }).Where(File.Exists));
+        }
+        return arquivos.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(Titulo, StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
+
+    internal static string Titulo(string caminho)
+    {
+        if (!string.Equals(Path.GetFileName(caminho), "EBOOT.BIN", StringComparison.OrdinalIgnoreCase))
+            return Path.GetFileNameWithoutExtension(caminho);
+        var dir = new FileInfo(caminho).Directory;
+        if (!dir.Name.Equals("USRDIR", StringComparison.OrdinalIgnoreCase)) return "EBOOT";
+        dir = dir.Parent;
+        if (dir.Name.Equals("PS3_GAME", StringComparison.OrdinalIgnoreCase) && dir.Parent != null) dir = dir.Parent;
+        return dir.Name;
+    }
+
+    internal string ChaveJogo(string caminho)
+    {
+        return caminho.Substring(Pasta.TrimEnd(Path.DirectorySeparatorChar).Length + 1);
+    }
+
+    internal void SalvarAparencia(string arquivo, string capa, string fundo, string inicio, string fim)
+    {
+        AtualizarCadastro(arquivo, Nome, delegate(XElement raiz, XElement el) {
+            el.SetAttributeValue("capa", capa);
+            el.SetAttributeValue("fundo", fundo);
+            el.SetAttributeValue("corInicio", inicio);
+            el.SetAttributeValue("corFim", fim);
+        });
     }
 
     internal static void Salvar(string arquivo, string original, string nome, string exe, string pasta, string formatos, string[] args)
@@ -87,7 +127,7 @@ internal sealed class Sistema
 
     internal void DefinirFavorito(string arquivo, string jogo, bool marcar)
     {
-        string nome = Path.GetFileName(jogo);
+        string nome = ChaveJogo(jogo);
         AtualizarCadastro(arquivo, Nome, delegate(XElement raiz, XElement el) {
             el.Elements("favorito").Where(f => string.Equals(f.Value, nome, StringComparison.OrdinalIgnoreCase)).Remove();
             if (marcar) el.Add(new XElement("favorito", nome));

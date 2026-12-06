@@ -78,6 +78,7 @@ internal sealed partial class Gameflix : Form
             }
             else
             {
+                LimparImagens();
                 sistemas = Sistema.Ler(arquivo);
                 console = Math.Min(console, Math.Max(0, sistemas.Count - 1));
             }
@@ -173,7 +174,7 @@ internal sealed partial class Gameflix : Form
             sessao = sistema.Iniciar(rom);
             ativo = sistema;
             romAtiva = rom;
-            retomar.Text = "▶  Retomar • " + Path.GetFileNameWithoutExtension(rom);
+            retomar.Text = "▶  Retomar • " + Sistema.Titulo(rom);
             EntregarFoco();
         }
         catch (Exception e) { aviso = e.Message; }
@@ -387,6 +388,8 @@ internal sealed partial class Gameflix : Form
             int passo = tecla == Keys.Up ? -1 : tecla == Keys.Down ? 1 : 0;
             if (tela == Tela.Consoles && sistemas.Count > 0)
             {
+                if (tecla == Keys.Left) passo = -1;
+                if (tecla == Keys.Right) passo = 1;
                 console = Math.Max(0, Math.Min(sistemas.Count - 1, console + passo));
                 if (tecla == Keys.Enter) { tela = Tela.Jogos; jogo = 0; consulta = ""; soFavoritos = false; jogos.Clear(); Recarregar(); }
             }
@@ -433,6 +436,11 @@ internal sealed partial class Gameflix : Form
                     { linhaTecla = l; colunaTecla = c; UsarTecla(); return; }
             return;
         }
+        if (tela == Tela.Consoles)
+        {
+            for (int i = InicioGaleria; i < Math.Min(sistemas.Count, InicioGaleria + 3); i++)
+                if (Cartao(i - InicioGaleria).Contains((int)x, (int)y)) { console = i; Acao(Keys.Enter); return; }
+        }
         if (tela == Tela.Jogos && y >= 177 && y <= 227)
         {
             if (x >= 64 && x < 214) AbaFavoritos(false);
@@ -463,8 +471,7 @@ internal sealed partial class Gameflix : Form
         if (escala <= 0) return;
         g.TranslateTransform((ClientSize.Width - 1280 * escala) / 2, (ClientSize.Height - 720 * escala) / 2);
         g.ScaleTransform(escala, escala);
-        using (var fundo = new LinearGradientBrush(new Rectangle(0, 0, 1280, 720), Color.FromArgb(23, 48, 60), BackColor, 35f))
-            g.FillRectangle(fundo, 0, 0, 1280, 720);
+        PintarFundo(g);
         Texto(g, "GAMEFLIX", 24, verde, 64, 40, 220, 42, true);
         Texto(g, Pad.Fonte ?? "", 19, gelo, 260, 44, 460, 36);
         Texto(g, "Biblioteca", 22, tela == Tela.Help ? gelo : branco, 700, 40, 150, 42);
@@ -474,7 +481,7 @@ internal sealed partial class Gameflix : Form
         {
             bool sair = proximo == null;
             Texto(g, sair ? "Salvar antes de sair do Gameflix?" : "Salvar antes de trocar?", 50, branco, 64, 111, 1152, 72, true);
-            Texto(g, Path.GetFileNameWithoutExtension(romAtiva) + (sair ? "  •  O emulador também será fechado." : "  →  " + Path.GetFileNameWithoutExtension(proximaRom)), 25, gelo, 64, 195, 1152, 60);
+            Texto(g, Sistema.Titulo(romAtiva) + (sair ? "  •  O emulador também será fechado." : "  →  " + Sistema.Titulo(proximaRom)), 25, gelo, 64, 195, 1152, 60);
             string[] opcoes = { salvarDisponivel ? (sair ? "Salvar no slot 9 e fechar os dois" : "Salvar no slot 9 e trocar") : "Voltar ao jogo para salvar manualmente", sair ? "Fechar os dois sem salvar" : "Fechar e trocar sem salvar", "Cancelar" };
             for (int i = 0; i < opcoes.Length; i++)
             {
@@ -492,6 +499,12 @@ internal sealed partial class Gameflix : Form
         {
             Texto(g, guias[pagina], 29, branco, 64, 225, 1100, 370);
             rodape = "← →  Página " + (pagina + 1) + " de " + titulos.Length + "      B / Esc  Biblioteca";
+        }
+        else if (tela == Tela.Consoles && sistemas.Count > 0)
+        {
+            Galeria(g);
+            Texto(g, aviso, 21, Color.Wheat, 64, 565, 1152, 77);
+            rodape = "← →  Escolher console     A / Enter  Abrir     B / Esc  Sair     LB / Tab  Help     RB / F2  Config.";
         }
         else if (tela == Tela.Sair) rodape = "A / Enter  Sair      B / Esc  Continuar";
         else
@@ -517,8 +530,8 @@ internal sealed partial class Gameflix : Form
                 bool foco = i == atual;
                 using (var pincel = new SolidBrush(foco ? verde : Color.FromArgb(33, 53, 68)))
                     g.FillRectangle(pincel, 64, y, 1152, 55);
-                Texto(g, lista ? sistemas[i].Nome : Path.GetFileNameWithoutExtension(jogos[i]), 27, foco ? BackColor : branco, 86, y + 8, lista ? 1080 : 1030, 42, foco);
-                if (!lista) Texto(g, sistemas[console].Favoritos.Contains(Path.GetFileName(jogos[i])) ? "★" : "☆", 29,
+                Texto(g, lista ? sistemas[i].Nome : Sistema.Titulo(jogos[i]), 27, foco ? BackColor : branco, 86, y + 8, lista ? 1080 : 1030, 42, foco);
+                if (!lista) Texto(g, sistemas[console].Favoritos.Contains(sistemas[console].ChaveJogo(jogos[i])) ? "★" : "☆", 29,
                     foco ? BackColor : verde, 1152, y + 7, 54, 43);
             }
             Texto(g, aviso, 21, Color.Wheat, 64, 565, 1152, 77);
