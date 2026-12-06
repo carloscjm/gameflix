@@ -96,6 +96,12 @@ Na biblioteca de um console, **Options / Menu / F3** abre o teclado virtual. Nav
 
 **Create / View / F4** marca ou desmarca o jogo selecionado. Com o mouse, clique na estrela da linha. Use **← / →** ou clique nas abas **Todos** e **Favoritos** para alternar. A busca filtra a aba atual. O Gameflix guarda os favoritos no cadastro do console, pelo nome do arquivo da ROM.
 
+### Nintendo 64 com DualSense
+
+No RMG portátil 0.9.1, o jogador 1 precisa de um perfil de entrada ativo. Se o RMG ainda não tiver esse perfil, abra e feche o emulador uma vez e execute `powershell -NoProfile -ExecutionPolicy Bypass -File .\perfis\configurar-controle-rmg.ps1` na pasta do projeto. O script inicializa a porta 1 usando o mapeamento SDL distribuído com o RMG e preserva perfis já configurados.
+
+O analógico esquerdo controla o movimento e o direcional corresponde ao D-pad do N64. **✕** corresponde a A, **□** a B, **Options** a Start e **L2** a Z. O analógico direito aciona os quatro botões C. Em Mario Kart 64, use **Options** na tela inicial e o analógico esquerdo para dirigir.
+
 ### Super Nintendo com DualSense
 
 Em consoles com controle digital, associe as direções do jogador 1 ao **D-pad** no perfil de entrada do emulador. No Super Nintendo, o perfil do Gameflix já associa as quatro direções e as diagonais à cruz direcional do DualSense.
