@@ -7,7 +7,7 @@ using System.Xml.Linq;
 
 internal sealed class Sistema
 {
-    internal string Nome, Executavel, Pasta;
+    internal string Nome, Executavel, Pasta, CaminhoExe, CaminhoRoms;
     internal string[] Argumentos;
     internal HashSet<string> Extensoes;
 
@@ -30,8 +30,10 @@ internal sealed class Sistema
             var s = new Sistema();
             s.Nome = Campo(el, "nome");
             if (!nomes.Add(s.Nome)) throw new FormatException("Console repetido: " + s.Nome);
-            s.Executavel = Path.GetFullPath(Path.Combine(baseDir, Campo(el, "emulador")));
-            s.Pasta = Path.GetFullPath(Path.Combine(baseDir, Campo(el, "roms")));
+            s.CaminhoExe = Campo(el, "emulador");
+            s.CaminhoRoms = Campo(el, "roms");
+            s.Executavel = Path.GetFullPath(Path.Combine(baseDir, s.CaminhoExe));
+            s.Pasta = Path.GetFullPath(Path.Combine(baseDir, s.CaminhoRoms));
             s.Extensoes = new HashSet<string>(Campo(el, "extensoes").Split(',').Select(e => e.Trim()), StringComparer.OrdinalIgnoreCase);
             s.Argumentos = el.Elements("arg").Select(a => a.Value).ToArray();
             if (!s.Argumentos.Contains("{rom}")) throw new FormatException("Inclua <arg>{rom}</arg> em " + s.Nome);
@@ -44,6 +46,66 @@ internal sealed class Sistema
     {
         return Directory.EnumerateFiles(Pasta).Where(f => Extensoes.Contains(Path.GetExtension(f)))
             .OrderBy(f => Path.GetFileName(f), StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
+
+    internal static void Salvar(string arquivo, string original, string nome, string exe, string pasta, string formatos, string[] args)
+    {
+        nome = nome.Trim();
+        if (nome.Length == 0 || string.IsNullOrWhiteSpace(pasta))
+            throw new FormatException("Informe o nome do console e a pasta dos jogos.");
+        string baseDir = Path.GetDirectoryName(Path.GetFullPath(arquivo));
+        if (!File.Exists(Path.Combine(baseDir, exe)) || !exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+            throw new FormatException("Escolha um executável de emulador (.exe) que exista neste PC.");
+        var ext = formatos.Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries)
+            .Select(e => "." + e.TrimStart('.').ToLowerInvariant()).Distinct().ToArray();
+        if (ext.Length == 0 || ext.Any(e => e.Length < 2 || e.Skip(1).Any(c => !char.IsLetterOrDigit(c))))
+            throw new FormatException("Informe os formatos dos jogos, por exemplo .sfc, .smc.");
+        if (!args.Contains("{rom}")) throw new FormatException("Inclua {rom} em uma linha dos argumentos.");
+        // Serialize read-modify-write across Gameflix instances.
+        using (var trava = new FileStream(arquivo + ".lock", FileMode.OpenOrCreate, FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose))
+        {
+            var doc = File.Exists(arquivo) ? XDocument.Load(arquivo) : new XDocument(new XElement("biblioteca"));
+            if (doc.Root.Name != "biblioteca") throw new FormatException("Catálogo inválido.");
+            var consoles = doc.Root.Elements("console");
+            var el = consoles.FirstOrDefault(c => string.Equals(((string)c.Attribute("nome") ?? "").Trim(), original, StringComparison.OrdinalIgnoreCase));
+            if (original != null && el == null) throw new IOException("O cadastro mudou. Reabra Configurações.");
+            if (consoles.Any(c => c != el && string.Equals(((string)c.Attribute("nome") ?? "").Trim(), nome, StringComparison.OrdinalIgnoreCase)))
+                throw new FormatException("Já existe um console com esse nome.");
+            if (el == null) { el = new XElement("console"); doc.Root.Add(el); }
+            el.SetAttributeValue("nome", nome);
+            el.SetAttributeValue("emulador", exe);
+            el.SetAttributeValue("roms", pasta);
+            el.SetAttributeValue("extensoes", string.Join(",", ext));
+            el.Elements("arg").Remove();
+            el.Add(args.Select(a => new XElement("arg", a)));
+            string temp = Path.Combine(baseDir, Path.GetRandomFileName());
+            try
+            {
+                doc.Save(temp);
+                Ler(temp);
+                Directory.CreateDirectory(Path.Combine(baseDir, pasta));
+                if (File.Exists(arquivo)) File.Replace(temp, arquivo, null);
+                else File.Move(temp, arquivo);
+            }
+            finally { File.Delete(temp); }
+        }
+    }
+
+    internal bool Importar(string origem)
+    {
+        if (!Extensoes.Contains(Path.GetExtension(origem))) throw new FormatException("Formato incompatível com " + Nome + ".");
+        Directory.CreateDirectory(Pasta);
+        string destino = Path.Combine(Pasta, Path.GetFileName(origem));
+        if (File.Exists(destino)) return false;
+        string temp = Path.Combine(Pasta, Guid.NewGuid().ToString("N") + ".part");
+        try
+        {
+            File.Copy(origem, temp);
+            try { File.Move(temp, destino); }
+            catch (IOException) { if (!File.Exists(destino)) throw; return false; }
+            return true;
+        }
+        finally { File.Delete(temp); }
     }
 
     // Windows CommandLineToArgvW quoting, including trailing backslashes.

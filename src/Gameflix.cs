@@ -15,13 +15,14 @@ internal sealed class Gameflix : Form
     int console, jogo, pagina, anterior;
     string aviso = "";
     Process sessao;
+    Configuracoes config;
     readonly Timer timer = new Timer { Interval = 32 };
     readonly string arquivo = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "consoles.xml");
     static readonly Color branco = Color.FromArgb(238, 245, 248), gelo = Color.FromArgb(163, 189, 202), verde = Color.FromArgb(108, 235, 192);
     readonly string[] titulos = { "Adicionar um console", "Adicionar uma ROM", "Jogar pela Steam" };
     readonly string[] guias = {
-        "Abra consoles.xml ao lado de Gameflix.exe e copie o bloco <console> de exemplo. Dê um nome único ao console. Em emulador, informe o caminho do executável. Em roms, indique a pasta dos jogos. Em extensoes, liste os formatos separados por vírgula.\n\nUse um <arg> por argumento e mantenha <arg>{rom}</arg> para o arquivo do jogo. Salve e pressione Y na biblioteca para recarregar.",
-        "Crie a pasta indicada em roms e copie o arquivo do jogo diretamente para ela. A extensão precisa constar em extensoes e ser aceita pelo emulador. Para discos com arquivos auxiliares, liste apenas o formato que inicia o jogo.\n\nAbra o console ou pressione Y na lista de jogos. O nome do arquivo aparece na biblioteca. Selecione o título e pressione A.",
+        "Abra Configurações pelo topo da biblioteca, por R1/RB ou por F2. Escolha Adicionar console, informe o nome e selecione o executável do emulador e a pasta dos jogos. Informe os formatos aceitos e salve. Para alterar o cadastro, selecione o console e escolha Editar console.",
+        "Em Configurações, selecione o console e escolha Adicionar ROMs. Selecione um ou vários arquivos no PC. Eles serão copiados para a pasta do console. Volte à biblioteca e abra o console para jogar.",
         "Adicione Gameflix.exe à biblioteca Steam como jogo não Steam e inicie pelo Big Picture. Use o layout Gamepad no Steam Input. Configure tela cheia e um atalho de controle para encerrar cada emulador.\n\nPara transmitir, ative Remote Play no PC e abra o Gameflix pelo Steam Link no cliente. Ao fechar o emulador, você volta à biblioteca."
     };
 
@@ -90,7 +91,8 @@ internal sealed class Gameflix : Form
         if ((novos & 4096) != 0) Acao(Keys.Enter);
         else if ((novos & 8192) != 0) Acao(Keys.Escape);
         else if ((novos & 32768) != 0) Acao(Keys.F5);
-        else if ((novos & 768) != 0) Acao(Keys.Tab);
+        else if ((novos & 512) != 0) Acao(Keys.F2);
+        else if ((novos & 256) != 0) Acao(Keys.Tab);
         else if ((novos & 1) != 0) Acao(Keys.Up);
         else if ((novos & 2) != 0) Acao(Keys.Down);
         else if ((novos & 4) != 0) Acao(Keys.Left);
@@ -99,12 +101,37 @@ internal sealed class Gameflix : Form
 
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
+        if (config != null)
+        {
+            if (keyData == Keys.Escape) { config.Comando(keyData); return true; }
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
         if (sessao == null) Acao(keyData);
         return true;
     }
 
     void Acao(Keys tecla)
     {
+        if (config != null) { config.Comando(tecla); return; }
+        if (tecla == Keys.F2 && tela != Tela.Sair)
+        {
+            config = new Configuracoes(arquivo, sistemas.Count > 0 ? sistemas[console].Nome : null, delegate(string selecionado) {
+                var painel = config;
+                config = null;
+                Controls.Remove(painel);
+                painel.Dispose();
+                tela = Tela.Consoles;
+                Recarregar();
+                int indice = sistemas.FindIndex(s => s.Nome == selecionado);
+                if (indice >= 0) console = indice;
+                Focus();
+                Invalidate();
+            });
+            Controls.Add(config);
+            config.BringToFront();
+            config.SelectNextControl(null, true, true, true, true);
+            return;
+        }
         if (tela == Tela.Sair)
         {
             if (tecla == Keys.Enter) Close();
@@ -155,6 +182,19 @@ internal sealed class Gameflix : Form
             g.DrawString(s, fonte, pincel, new RectangleF(x, y, largura, altura), formato);
     }
 
+    protected override void OnMouseDown(MouseEventArgs e)
+    {
+        base.OnMouseDown(e);
+        if (sessao != null || tela == Tela.Sair || e.Button != MouseButtons.Left) return;
+        float escala = Math.Min(ClientSize.Width / 1280f, ClientSize.Height / 720f);
+        float x = (e.X - (ClientSize.Width - 1280 * escala) / 2) / escala;
+        float y = (e.Y - (ClientSize.Height - 720 * escala) / 2) / escala;
+        if (y < 30 || y > 85) return;
+        if (x >= 865 && x < 1080) Acao(Keys.F2);
+        else if (x >= 1095 && x <= 1200 && tela != Tela.Help) Acao(Keys.Tab);
+        else if (x >= 700 && x < 855 && tela != Tela.Consoles) Acao(Keys.Escape);
+    }
+
     protected override void OnPaint(PaintEventArgs e)
     {
         var g = e.Graphics;
@@ -166,11 +206,12 @@ internal sealed class Gameflix : Form
             g.FillRectangle(fundo, 0, 0, 1280, 720);
         Texto(g, "GAMEFLIX", 24, verde, 64, 40, 220, 42, true);
         Texto(g, Pad.Fonte ?? "", 19, gelo, 260, 44, 460, 36);
-        Texto(g, "Biblioteca", 22, tela == Tela.Help ? gelo : branco, 876, 40, 140, 42);
-        Texto(g, "Help", 22, tela == Tela.Help ? branco : gelo, 1040, 40, 120, 42);
+        Texto(g, "Biblioteca", 22, tela == Tela.Help ? gelo : branco, 700, 40, 150, 42);
+        Texto(g, "Configurações", 22, gelo, 865, 40, 215, 42);
+        Texto(g, "Help", 22, tela == Tela.Help ? branco : gelo, 1095, 40, 105, 42);
         string titulo = tela == Tela.Jogos ? sistemas[console].Nome : tela == Tela.Help ? titulos[pagina] : tela == Tela.Sair ? "Sair do Gameflix?" : "Seus consoles";
         Texto(g, titulo, 52, branco, 62, 110, 1154, 78, true);
-        string rodape = "↑ ↓  Selecionar     A / Enter  Abrir     B / Esc  Voltar     LB / Tab  Help     Y / F5  Atualizar";
+        string rodape = "↑ ↓  Selecionar     A / Enter  Abrir     B / Esc  Voltar     LB / Tab  Help     RB / F2  Config.     Y / F5  Atualizar";
         if (tela == Tela.Help)
         {
             Texto(g, guias[pagina], 29, branco, 64, 225, 1100, 370);
@@ -197,7 +238,7 @@ internal sealed class Gameflix : Form
             Texto(g, aviso, 21, Color.Wheat, 64, 565, 1152, 77);
         }
         if (Pad.Fonte == "Controle PlayStation")
-            rodape = rodape.Replace("A /", "× /").Replace("B /", "○ /").Replace("LB /", "L1 /").Replace("Y /", "△ /");
+            rodape = rodape.Replace("A /", "× /").Replace("B /", "○ /").Replace("LB /", "L1 /").Replace("RB /", "R1 /").Replace("Y /", "△ /");
         Texto(g, rodape, 21, gelo, 64, 649, 1170, 52);
     }
 }

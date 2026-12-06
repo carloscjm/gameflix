@@ -32,6 +32,34 @@ try {
     if (!$p.WaitForExit(5000)) { throw 'Processo ainda ativo' }
     $argsRecebidos = Get-Content (Join-Path $dir recebido.txt)
     if ($argsRecebidos.Count -ne 2 -or $argsRecebidos[0] -ne '--fullscreen' -or $argsRecebidos[1] -ne $rom) { throw 'Argumentos' }
+    # Exercise the same editor and Save button used by the settings tab.
+    Add-Type -AssemblyName System.Windows.Forms
+    $instance = [Reflection.BindingFlags]'NonPublic, Instance'
+    $ui = $asm.GetType('Configuracoes')
+    $ctor = $ui.GetConstructors($instance)[0]
+    $panel = $ctor.Invoke(@([string]$xml, 'Alfa', [Action[string]]{}))
+    $form = New-Object Windows.Forms.Form
+    try {
+        $form.Controls.Add($panel)
+        $form.Show()
+        $campos = $ui.GetField('campos', $instance).GetValue($panel)
+        ($campos.Controls | Where-Object Text -eq 'Adicionar console').PerformClick()
+        $ui.GetField('nome', $instance).GetValue($panel).Text = 'Console teste'
+        $ui.GetField('exe', $instance).GetValue($panel).Text = $fixture
+        $ui.GetField('pasta', $instance).GetValue($panel).Text = 'jogos'
+        $ui.GetField('formatos', $instance).GetValue($panel).Text = 'ROM'
+        ($campos.Controls | Where-Object Text -eq 'Salvar console').PerformClick()
+        ($campos.Controls | Where-Object Text -eq 'Editar console').PerformClick()
+        $ui.GetField('nome', $instance).GetValue($panel).Text = 'Console editado'
+        ($campos.Controls | Where-Object Text -eq 'Salvar console').PerformClick()
+        $lista = $ler.Invoke($null, [string[]]@($xml))
+        if ($lista.Count -ne 3 -or $nome.GetValue($lista[1]) -ne 'Console editado') { throw 'Cadastro pela interface' }
+        $importar = $tipo.GetMethod('Importar', $instance)
+        if (!$importar.Invoke($lista[1], [string[]]@($rom))) { throw 'Importação' }
+        if ($importar.Invoke($lista[1], [string[]]@($rom))) { throw 'ROM duplicada' }
+        $biblioteca = $tipo.GetMethod('Jogos', $instance).Invoke($lista[1], @())
+        if ($biblioteca.Count -ne 1 -or !(Test-Path $rom)) { throw 'Biblioteca importada' }
+    } finally { $form.Dispose() }
     (Get-Content $xml -Raw).Replace('Zeta', 'alfa') | Set-Content $xml
     $duplicado = $false
     try { $ler.Invoke($null, [string[]]@($xml)) } catch { $duplicado = $_.Exception.GetBaseException().Message -like 'Console repetido*' }

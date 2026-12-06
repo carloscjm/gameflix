@@ -22,7 +22,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 
 A pasta `build` é portátil. Mantenha `Gameflix.exe` e `consoles.xml` juntos em uma pasta de sua escolha. A primeira compilação copia o exemplo para lá. Compilações seguintes preservam o seu cadastro. O exemplo Super Nintendo aparece na tela inicial e aguarda seus arquivos.
 
-## Adicionar um emulador
+## Gerenciar pela interface
+
+Clique em **Configurações** no topo da biblioteca ou pressione **F2**, **RB** ou **R1**.
+
+- **Adicionar console** abre o cadastro. Dê um nome, escolha o executável do emulador e a pasta dos jogos, informe os formatos aceitos e salve. O argumento padrão passa o arquivo do jogo ao emulador.
+- **Editar console** abre o cadastro selecionado. Ao salvar, o Gameflix atualiza o XML ao lado do executável. Alterar a pasta aponta a biblioteca para o novo local. Os arquivos existentes continuam na pasta de origem.
+- **Adicionar ROMs** abre o seletor de arquivos para o console selecionado. Escolha um ou vários jogos. A importação copia os arquivos e mostra quantos foram adicionados ou já existiam. Para discos com arquivos auxiliares, mantenha o conjunto completo na pasta do console.
+- **Voltar à biblioteca** retorna ao console selecionado. Use mouse ou teclado nos campos e seletores do Windows. Na tela de configurações, o direcional vertical muda o foco e o horizontal escolhe o console quando a lista está em foco.
+
+## Cadastro manual opcional
 
 Edite o **consoles.xml ao lado do executável**. Dentro de `<biblioteca>`, adicione um bloco por console. Para trocar o emulador de um console existente, edite o próprio bloco.
 
@@ -47,15 +56,16 @@ Crie a pasta indicada em `roms` e copie os jogos diretamente para ela. O Gamefli
 
 ## Controles
 
-O Gameflix também lê o DualSense diretamente pelo Windows via USB ou Bluetooth. O cabeçalho indica a entrada detectada. Com o perfil PlayStation, use **×** para abrir, **○** para voltar, **△** para atualizar e **L1/R1** para o Help. O direcional e o analógico esquerdo movem a seleção. Quando a Steam apresenta um controle XInput virtual, o Gameflix prioriza esse perfil.
+O Gameflix também lê o DualSense diretamente pelo Windows via USB ou Bluetooth. O cabeçalho indica a entrada detectada. Com o perfil PlayStation, use **×** para abrir, **○** para voltar, **△** para atualizar e **L1** para o Help e **R1** para Configurações. O direcional e o analógico esquerdo movem a seleção. Quando a Steam apresenta um controle XInput virtual, o Gameflix prioriza esse perfil.
 
 | Ação | Controle XInput ou Steam Input | Teclado |
 | --- | --- | --- |
 | Selecionar | Direcional ou analógico esquerdo | Setas |
 | Abrir console ou iniciar jogo | A | Enter |
 | Voltar ou abrir confirmação de saída | B | Esc |
-| Alternar Biblioteca e Help | LB ou RB | Tab |
+| Alternar Biblioteca e Help | LB | Tab |
 | Mudar página do Help | Direcional | Setas |
+| Abrir Configurações | RB | F2 |
 | Atualizar lista atual | Y | F5 |
 
 Durante a partida, o emulador recebe os comandos. Atribua uma combinação à ação **encerrar emulador** nele. O Gameflix aguarda o encerramento do processo para recuperar o foco.
