@@ -106,11 +106,11 @@ O analógico esquerdo controla o movimento e o direcional corresponde ao D-pad d
 
 Em consoles com controle digital, associe as direções do jogador 1 ao **D-pad** no perfil de entrada do emulador. No Super Nintendo, o perfil do Gameflix já associa as quatro direções e as diagonais à cruz direcional do DualSense.
 
-O perfil para Snes9x 1.60 no Windows abre a ROM em tela cheia sem bordas. Com o DualSense como primeiro controle do emulador, pressione **R3** (clique no analógico direito) para salvar o ponto atual no slot 9 do jogo, **L3** (analógico esquerdo) para carregar esse ponto e **Create + Options** (Xbox: **View + Menu**) para fechar o emulador e voltar à biblioteca. Salvar novamente substitui o ponto anterior desse jogo e slot. Para sair e retomar depois, salve antes de fechar.
+O perfil para Snes9x 1.60 no Windows abre a ROM em tela cheia sem bordas. Com o DualSense como primeiro controle, pressione **L3** para carregar o último estado. **Create + Options** (Xbox: **View + Menu**) salva automaticamente e fecha o emulador. R3 não é mais um comando de save do Gameflix.
 
 Durante a partida, **clique no touchpad** para abrir a biblioteca. O emulador permanece aberto. O botão flutuante **Retomar** traz a partida de volta. Também é possível usar **quadrado / X** ou **F6** na biblioteca.
 
-Ao escolher outro título, selecione **Salvar no slot 9 e trocar**, **Fechar e trocar sem salvar** ou **Cancelar**. No Snes9x 1.60 para Windows, o Gameflix verifica a atualização do arquivo de estado antes de pedir o encerramento. Em outros emuladores, a opção de salvar retorna à partida para usar o salvamento próprio. O próximo jogo só abre quando o processo anterior termina. Para sair com uma partida aberta, volte à lista de consoles e pressione **○ / B** ou feche a janela do Gameflix. Escolha salvar e fechar os dois, fechar sem salvar ou cancelar. O Gameflix aguarda o encerramento do emulador. Esses comandos também estão na primeira página do Help.
+Ao escolher outro título ou sair do Gameflix com uma partida aberta, selecione **Salvar automaticamente e trocar/fechar** ou **Cancelar**. O Gameflix envia o comando de estado do emulador, confere a criação ou atualização do arquivo e só então fecha a partida. Se não conseguir confirmar o save, mantém o jogo aberto e mostra o erro. O próximo jogo só abre quando o processo anterior termina. Esses comandos também estão na primeira página do Help.
 
 Para usar o perfil em outra instalação, copie [snes9x-dualsense.conf](perfis/snes9x-dualsense.conf) para a pasta do executável do Snes9x. Em **Configurações → Editar console**, inclua estas três linhas em **Argumentos do emulador** e salve:
 
@@ -120,7 +120,7 @@ snes9x-dualsense.conf
 {rom}
 ```
 
-O Gameflix aciona o save e o load do Snes9x diretamente ao detectar L3 e R3 no DualSense físico ou no controle virtual XInput. Se o Steam Input apresentar um controle Xbox virtual, touchpad e Options podem emitir o mesmo comando. Em **Layout do controle** do atalho Gameflix, atribua **F11** ao clique do touchpad, **L3** e **R3** aos cliques dos analógicos, **View/Back** a Create e **Menu/Start** a Options. O Gameflix reconhece F11 durante a partida. O botão PS continua disponível para a Steam. [Documentação da Valve sobre emulação de gamepad](https://partner.steamgames.com/doc/features/steam_controller/steam_input_gamepad_emulation_bestpractices)
+O Gameflix reconhece L3 no DualSense físico ou no controle virtual XInput para carregar. No Snes9x 1.60, envia o comando diretamente. Nos perfis padrão de RMG, PCSX2, DuckStation, Dolphin e BlastEm, usa os atalhos de carregamento de cada emulador. O RPCS3 exige iniciar a partir do estado salvo, então L3 não carrega PS3 durante a partida. Os atalhos alterados nas configurações dos emuladores precisam ser restaurados aos padrões para esse fluxo funcionar. Se o Steam Input apresentar um controle Xbox virtual, touchpad e Options podem emitir o mesmo comando. Em **Layout do controle** do atalho Gameflix, atribua **F11** ao clique do touchpad, **L3** ao clique do analógico esquerdo, **View/Back** a Create e **Menu/Start** a Options. O botão PS continua disponível para a Steam. [Documentação da Valve sobre emulação de gamepad](https://partner.steamgames.com/doc/features/steam_controller/steam_input_gamepad_emulation_bestpractices)
 
 ## Steam Big Picture e Remote Play
 

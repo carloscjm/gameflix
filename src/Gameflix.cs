@@ -17,7 +17,7 @@ internal sealed partial class Gameflix : Form
     Process sessao;
     Sistema ativo, proximo;
     string romAtiva, proximaRom;
-    bool noMenu, confirmar, fechando, salvarDisponivel;
+    bool noMenu, confirmar, fechando;
     int escolha;
     readonly Stopwatch espera = new Stopwatch();
     readonly Stopwatch entregaFoco = new Stopwatch();
@@ -29,7 +29,7 @@ internal sealed partial class Gameflix : Form
     static readonly Color branco = Color.FromArgb(238, 245, 248), gelo = Color.FromArgb(163, 189, 202), verde = Color.FromArgb(108, 235, 192);
     readonly string[] titulos = { "Comandos durante a partida", "Busca e favoritos", "Adicionar um console", "Adicionar uma ROM", "Jogar pela Steam" };
     readonly string[] guias = {
-        "Super Nintendo • DualSense\nR3 salva no slot 9. L3 carrega esse ponto. Clique no touchpad para abrir a biblioteca com a partida em aberto.\n\nNo Big Picture, defina o clique do touchpad como F11 no layout do atalho Gameflix. Deixe L3 e R3 como cliques dos analógicos.\n\nCreate + Options fecha a partida. Para continuar, use Retomar ou quadrado/X.",
+        "Durante a partida, L3 carrega o último estado salvo nos emuladores compatíveis. No RPCS3, o estado precisa ser escolhido ao iniciar o jogo. Clique no touchpad para abrir a biblioteca com a partida em aberto.\n\nNo Big Picture, defina o clique do touchpad como F11 no layout do atalho Gameflix.\n\nCreate + Options salva automaticamente e fecha a partida. Se o save falhar, o jogo continua aberto. Para voltar ao jogo pelo menu, use Retomar ou quadrado/X.",
         "Na lista de jogos, Options (Xbox: Menu) abre o teclado de busca. Use o direcional e confirme cada letra. Escolha Buscar para ver os resultados. Círculo/B limpa o filtro na lista.\n\nCreate (Xbox: View) marca ou desmarca o jogo selecionado. Use esquerda e direita para alternar entre Todos e Favoritos.",
         "Abra Configurações pelo topo da biblioteca, por R1/RB ou por F2. Escolha Adicionar console, informe o nome e selecione o executável do emulador e a pasta dos jogos. Informe os formatos aceitos e salve. Para alterar o cadastro, selecione o console e escolha Editar console.",
         "Em Configurações, selecione o console e escolha a pasta onde suas ROMs já estão. Abra o console na biblioteca para ver os arquivos compatíveis dessa pasta. Para atualizar a lista de jogos, pressione Y, triângulo ou F5.",
@@ -187,11 +187,11 @@ internal sealed partial class Gameflix : Form
     void ComandoDaPartida(int novos)
     {
         if ((novos & Pad.Touchpad) != 0) { AbrirMenu(); return; }
-        if ((novos & (Pad.Salvar | Pad.Carregar)) != 0 && JanelaJogo.SalvaSlot9(ativo))
+        if ((novos & Pad.Carregar) != 0)
         {
             try
             {
-                JanelaJogo.EstadoSlot9(sessao, ativo, romAtiva, (novos & Pad.Salvar) != 0);
+                JanelaJogo.Carregar(sessao, ativo, romAtiva);
                 aviso = "";
             }
             catch (Exception e) { aviso = e.Message; AbrirMenu(); }
@@ -199,14 +199,15 @@ internal sealed partial class Gameflix : Form
         }
         if ((novos & Pad.EncerrarJogo) == 0) return;
         sessao.Refresh();
-        if (sessao.MainWindowHandle == IntPtr.Zero || JanelaJogo.GetForegroundWindow() != sessao.MainWindowHandle) return;
+        if (sessao.MainWindowHandle == IntPtr.Zero || !JanelaJogo.EmPrimeiroPlano(sessao)) return;
         try
         {
+            JanelaJogo.Salvar(sessao, ativo, romAtiva);
             if (!sessao.CloseMainWindow()) throw new InvalidOperationException("O emulador não aceitou o pedido de fechar.");
         }
-        catch (InvalidOperationException e)
+        catch (Exception e)
         {
-            if (!sessao.HasExited) { aviso = e.Message; AbrirMenu(); }
+            if (!sessao.HasExited) { AbrirMenu(); aviso = e.Message; Invalidate(); }
         }
     }
 
@@ -214,8 +215,8 @@ internal sealed partial class Gameflix : Form
     {
         sessao.Refresh();
         IntPtr janela = sessao.MainWindowHandle;
-        if (janela == IntPtr.Zero || JanelaJogo.GetForegroundWindow() != janela) return;
-        JanelaJogo.ShowWindowAsync(janela, 6);
+        if (janela == IntPtr.Zero || !JanelaJogo.EmPrimeiroPlano(sessao)) return;
+        JanelaJogo.ShowWindowAsync(JanelaJogo.GetForegroundWindow(), 6);
         entregaFoco.Reset();
         noMenu = true;
         retomar.Visible = true;
@@ -267,8 +268,6 @@ internal sealed partial class Gameflix : Form
     void ConfirmarEncerramento()
     {
         if (config != null) config.Hide();
-        try { salvarDisponivel = JanelaJogo.SalvaSlot9(ativo); }
-        catch (IOException) { salvarDisponivel = false; }
         confirmar = true;
         aviso = "";
         retomar.Visible = false;
@@ -290,16 +289,14 @@ internal sealed partial class Gameflix : Form
     void Decidir(Keys tecla)
     {
         if (tecla == Keys.Up) escolha = Math.Max(0, escolha - 1);
-        if (tecla == Keys.Down) escolha = Math.Min(2, escolha + 1);
-        if (tecla == Keys.Escape || (tecla == Keys.Enter && escolha == 2))
+        if (tecla == Keys.Down) escolha = Math.Min(1, escolha + 1);
+        if (tecla == Keys.Escape || (tecla == Keys.Enter && escolha == 1))
         { VoltarDaConfirmacao(); }
         else if (tecla == Keys.Enter)
         {
             try
             {
-                if (escolha == 0 && !salvarDisponivel)
-                { VoltarDaConfirmacao(); Retomar(); return; }
-                if (escolha == 0) JanelaJogo.Salvar(sessao, ativo, romAtiva);
+                JanelaJogo.Salvar(sessao, ativo, romAtiva);
                 if (!sessao.CloseMainWindow()) throw new IOException("O emulador não aceitou o pedido de fechar.");
                 confirmar = false;
                 fechando = true;
@@ -438,7 +435,7 @@ internal sealed partial class Gameflix : Form
         if (confirmar)
         {
             int linha = (int)((y - 270) / 70);
-            if (x >= 64 && x <= 1216 && y >= 270 && linha < 3 && (y - 270) % 70 < 55)
+            if (x >= 64 && x <= 1216 && y >= 270 && linha < 2 && (y - 270) % 70 < 55)
             { escolha = linha; Decidir(Keys.Enter); }
             return;
         }
@@ -494,9 +491,9 @@ internal sealed partial class Gameflix : Form
         if (confirmar)
         {
             bool sair = proximo == null;
-            Texto(g, sair ? "Salvar antes de sair do Gameflix?" : "Salvar antes de trocar?", 50, branco, 64, 111, 1152, 72, true);
+            Texto(g, sair ? "Fechar o Gameflix?" : "Trocar de jogo?", 50, branco, 64, 111, 1152, 72, true);
             Texto(g, Sistema.Titulo(romAtiva) + (sair ? "  •  O emulador também será fechado." : "  →  " + Sistema.Titulo(proximaRom)), 25, gelo, 64, 195, 1152, 60);
-            string[] opcoes = { salvarDisponivel ? (sair ? "Salvar no slot 9 e fechar os dois" : "Salvar no slot 9 e trocar") : "Voltar ao jogo para salvar manualmente", sair ? "Fechar os dois sem salvar" : "Fechar e trocar sem salvar", "Cancelar" };
+            string[] opcoes = { sair ? "Salvar automaticamente e fechar" : "Salvar automaticamente e trocar", "Cancelar" };
             for (int i = 0; i < opcoes.Length; i++)
             {
                 int y = 270 + i * 70;
