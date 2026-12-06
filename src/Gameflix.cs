@@ -29,7 +29,7 @@ internal sealed class Gameflix : Form
     static readonly Color branco = Color.FromArgb(238, 245, 248), gelo = Color.FromArgb(163, 189, 202), verde = Color.FromArgb(108, 235, 192);
     readonly string[] titulos = { "Comandos durante a partida", "Adicionar um console", "Adicionar uma ROM", "Jogar pela Steam" };
     readonly string[] guias = {
-        "Super Nintendo • DualSense\nR3 salva no slot 9. L3 carrega esse ponto. Clique no touchpad para fechar o jogo.\n\nCreate + Options (Xbox: View + Menu) abre a biblioteca com o jogo em aberto. Para continuar, use o botão Retomar, quadrado/X ou F6. Ao trocar de jogo ou sair do Gameflix, escolha se deseja salvar a partida.",
+        "Super Nintendo • DualSense\nR3 salva no slot 9. L3 carrega esse ponto. Clique no touchpad para abrir a biblioteca com a partida em aberto.\n\nCreate + Options (Xbox: View + Menu) fecha a partida e volta à biblioteca. Salve antes de fechar. Para continuar, use o botão Retomar, quadrado/X ou F6. Ao trocar de jogo ou sair do Gameflix, escolha se deseja salvar a partida.",
         "Abra Configurações pelo topo da biblioteca, por R1/RB ou por F2. Escolha Adicionar console, informe o nome e selecione o executável do emulador e a pasta dos jogos. Informe os formatos aceitos e salve. Para alterar o cadastro, selecione o console e escolha Editar console.",
         "Em Configurações, selecione o console e escolha a pasta onde suas ROMs já estão. Abra o console na biblioteca para ver os arquivos compatíveis dessa pasta. Para atualizar a lista de jogos, pressione Y, triângulo ou F5.",
         "Adicione Gameflix.exe à biblioteca Steam como jogo não Steam e inicie pelo Big Picture. Use o layout Gamepad no Steam Input. Configure tela cheia e um atalho de controle para encerrar cada emulador.\n\nPara transmitir, ative Remote Play no PC e abra o Gameflix pelo Steam Link no cliente. Ao fechar o emulador, você volta à biblioteca."
@@ -121,10 +121,7 @@ internal sealed class Gameflix : Form
         if (sessao != null && !noMenu)
         {
             if (entregaFoco.IsRunning) ConferirFoco();
-            if ((botoes & 48) == 48 && (novos & 48) != 0)
-            {
-                AbrirMenu();
-            }
+            ComandoDaPartida(novos);
             return;
         }
         if (!ContainsFocus) return;
@@ -166,6 +163,22 @@ internal sealed class Gameflix : Form
             EntregarFoco();
         }
         catch (Exception e) { aviso = e.Message; }
+    }
+
+    void ComandoDaPartida(int novos)
+    {
+        if ((novos & Pad.Touchpad) != 0) { AbrirMenu(); return; }
+        if ((novos & Pad.EncerrarJogo) == 0) return;
+        sessao.Refresh();
+        if (sessao.MainWindowHandle == IntPtr.Zero || JanelaJogo.GetForegroundWindow() != sessao.MainWindowHandle) return;
+        try
+        {
+            if (!sessao.CloseMainWindow()) throw new InvalidOperationException("O emulador não aceitou o pedido de fechar.");
+        }
+        catch (InvalidOperationException e)
+        {
+            if (!sessao.HasExited) { aviso = e.Message; AbrirMenu(); }
+        }
     }
 
     void AbrirMenu()

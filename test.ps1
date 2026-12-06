@@ -16,7 +16,7 @@ try {
     New-Item -ItemType File -Path $rom | Out-Null
     $asm = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes((Join-Path $dir Gameflix.exe)))
     $mapear = $asm.GetType('Pad').GetMethod('MapearHid', [Reflection.BindingFlags]'NonPublic, Static')
-    foreach ($caso in @(@(0,65535,0), @(1,65535,16384), @(768,65535,48), @(2,65535,4096), @(4,65535,8192), @(8,65535,32768), @(16,65535,256), @(32,65535,512), @(0,0,1), @(0,9000,8), @(0,18000,2), @(0,27000,4))) {
+    foreach ($caso in @(@(0,65535,0), @(1,65535,16384), @(768,65535,131120), @(256,65535,32), @(512,65535,16), @(8192,65535,65536), @(4096,65535,0), @(2,65535,4096), @(4,65535,8192), @(8,65535,32768), @(16,65535,256), @(32,65535,512), @(0,0,1), @(0,9000,8), @(0,18000,2), @(0,27000,4))) {
         $resultado = $mapear.Invoke($null, @([uint32]$caso[0], [uint32]$caso[1], $true))
         if ($resultado -ne $caso[2]) { throw "Mapeamento PlayStation incorreto: $caso" }
     }

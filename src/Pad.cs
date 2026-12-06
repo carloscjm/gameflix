@@ -41,6 +41,12 @@ internal static class Pad
     [DllImport("winmm.dll", CharSet = CharSet.Unicode)]
     static extern uint joyGetDevCapsW(UIntPtr id, out Capacidades caps, uint tamanho);
 
+    internal const int Touchpad = 1 << 16;
+    internal const int EncerrarJogo = 1 << 17;
+
+    [DllImport("user32.dll")]
+    static extern short GetAsyncKeyState(int tecla);
+
     static readonly Dictionary<uint, Capacidades> dispositivos = new Dictionary<uint, Capacidades>();
     static readonly Stopwatch relogio = Stopwatch.StartNew();
     static long proximaBusca;
@@ -59,6 +65,8 @@ internal static class Pad
         if ((botoes & (sony ? 1u : 4u)) != 0) resultado |= 16384;
         if ((botoes & 256) != 0) resultado |= 32;
         if ((botoes & 512) != 0) resultado |= 16;
+        if (sony && (botoes & (1u << 13)) != 0) resultado |= Touchpad;
+        if ((botoes & 768) == 768) resultado |= EncerrarJogo;
         // Sony reports Square, Cross, Circle, Triangle, L1, R1 in that order.
         if ((botoes & (sony ? 2u : 1u)) != 0) resultado |= 4096;
         if ((botoes & (sony ? 4u : 2u)) != 0) resultado |= 8192;
@@ -114,13 +122,21 @@ internal static class Pad
             if (XInputGetState(i, out e) != 0) continue;
             xinput = true;
             botoes |= e.botoes;
+            if ((e.botoes & 48) == 48) botoes |= EncerrarJogo;
             if (e.ly > 18000) botoes |= 1;
             if (e.ly < -18000) botoes |= 2;
             if (e.lx < -18000) botoes |= 4;
             if (e.lx > 18000) botoes |= 8;
         }
-        if (!xinput) return LerHid();
-        Fonte = "Controle XInput";
+        int hid = LerHid();
+        if (xinput)
+        {
+            botoes |= hid & Touchpad;
+            Fonte = "Controle XInput";
+        }
+        else botoes = hid;
+        // Optional per-shortcut Steam Input binding for a virtual controller without a touchpad.
+        if (GetAsyncKeyState(0x7A) < 0) botoes |= Touchpad; // F11
         return botoes;
     }
 }
