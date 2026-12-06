@@ -1,0 +1,53 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Runtime.InteropServices;
+
+internal static class JanelaJogo
+{
+    [DllImport("user32.dll")] internal static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] internal static extern bool SetForegroundWindow(IntPtr janela);
+    [DllImport("user32.dll")] internal static extern bool ShowWindowAsync(IntPtr janela, int comando);
+    [DllImport("user32.dll")] static extern IntPtr SendMessageTimeout(IntPtr janela, uint mensagem, IntPtr comando,
+        IntPtr dados, uint flags, uint tempo, out UIntPtr resultado);
+
+    internal static bool SalvaSlot9(Sistema sistema)
+    {
+        var versao = FileVersionInfo.GetVersionInfo(sistema.Executavel);
+        return string.Equals(versao.ProductName, "Snes9x SNES Emulator", StringComparison.OrdinalIgnoreCase)
+            && versao.FileVersion == "1.60";
+    }
+
+    static string PastaEstados(string config, string pasta)
+    {
+        if (!File.Exists(config)) return pasta;
+        bool secao = false;
+        foreach (string linha in File.ReadLines(config))
+        {
+            string texto = linha.Split('#')[0].Trim();
+            if (texto.StartsWith("[")) secao = texto.Equals(@"[Settings\Win\Files]", StringComparison.OrdinalIgnoreCase);
+            int i = texto.IndexOf('=');
+            if (secao && i >= 0 && texto.Substring(0, i).Trim().Equals("Dir:Savestates", StringComparison.OrdinalIgnoreCase))
+                pasta = texto.Substring(i + 1).Trim().Trim('"');
+        }
+        return pasta;
+    }
+
+    internal static void Salvar(Process processo, Sistema sistema, string rom)
+    {
+        string baseDir = Path.GetDirectoryName(sistema.Executavel);
+        string pasta = PastaEstados(Path.Combine(baseDir, "snes9x.conf"), "Saves");
+        for (int i = 0; i + 1 < sistema.Argumentos.Length; i++)
+            if (string.Equals(sistema.Argumentos[i], "-conf", StringComparison.OrdinalIgnoreCase))
+                pasta = PastaEstados(Path.Combine(baseDir, sistema.Argumentos[++i]), pasta);
+        string destino = Path.Combine(baseDir, pasta, Path.GetFileNameWithoutExtension(rom) + ".009");
+        DateTime antes = File.GetLastWriteTimeUtc(destino);
+        // Snes9x 1.60 for Windows: ID_FILE_SAVE9 invokes FreezeUnfreezeSlot(9, TRUE).
+        UIntPtr resultado;
+        if (SendMessageTimeout(processo.MainWindowHandle, 0x111, (IntPtr)44009, IntPtr.Zero, 2, 4000, out resultado) == IntPtr.Zero)
+            throw new IOException("O Snes9x não respondeu ao pedido de salvar.");
+        var estado = new FileInfo(destino);
+        if (!estado.Exists || estado.Length == 0 || estado.LastWriteTimeUtc == antes)
+            throw new IOException("O Gameflix não conseguiu confirmar o save no slot 9. Retome o jogo para conferir.");
+    }
+}

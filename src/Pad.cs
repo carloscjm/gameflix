@@ -56,6 +56,9 @@ internal static class Pad
     internal static int MapearHid(uint botoes, uint pov, bool sony)
     {
         int resultado = 0;
+        if ((botoes & (sony ? 1u : 4u)) != 0) resultado |= 16384;
+        if ((botoes & 256) != 0) resultado |= 32;
+        if ((botoes & 512) != 0) resultado |= 16;
         // Sony reports Square, Cross, Circle, Triangle, L1, R1 in that order.
         if ((botoes & (sony ? 2u : 1u)) != 0) resultado |= 4096;
         if ((botoes & (sony ? 4u : 2u)) != 0) resultado |= 8192;
