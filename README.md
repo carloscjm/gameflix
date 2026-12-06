@@ -70,6 +70,20 @@ O Gameflix também lê o DualSense diretamente pelo Windows via USB ou Bluetooth
 
 Durante a partida, o emulador recebe os comandos. Atribua uma combinação à ação **encerrar emulador** nele. O Gameflix aguarda o encerramento do processo para recuperar o foco.
 
+### Super Nintendo com DualSense
+
+O perfil para Snes9x 1.60 no Windows abre a ROM em tela cheia sem bordas. Com o DualSense como primeiro controle do emulador, pressione **R3** (clique no analógico direito) para salvar o ponto atual no slot 9 do jogo, **L3** (analógico esquerdo) para carregar esse ponto e **o touchpad** para fechar o emulador e voltar à biblioteca. Salvar novamente substitui o ponto anterior desse jogo e slot. Para sair e retomar depois, salve antes de fechar.
+
+Para usar o perfil em outra instalação, copie [snes9x-dualsense.conf](perfis/snes9x-dualsense.conf) para a pasta do executável do Snes9x. Em **Configurações → Editar console**, inclua estas três linhas em **Argumentos do emulador** e salve:
+
+```text
+-conf
+snes9x-dualsense.conf
+{rom}
+```
+
+O perfil usa a numeração de botões do DualSense nativo no Windows. Se o Steam Input apresentar um controle Xbox virtual ao emulador, o mapeamento pode mudar.
+
 ## Steam Big Picture e Remote Play
 
 1. Na Steam do PC com os emuladores, use **Jogos → Adicionar um jogo não Steam à biblioteca**. Procure o `Gameflix.exe` na pasta definitiva. [Guia da Valve](https://help.steampowered.com/en/faqs/view/4B8B-9697-2338-40EC)
