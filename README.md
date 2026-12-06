@@ -1,0 +1,88 @@
+# Gameflix
+
+Central de emulação em tela cheia para Windows 10/11 x64. Na biblioteca, escolha um console, selecione um jogo e pressione A. Ao encerrar o emulador, o Gameflix volta à mesma seleção.
+
+## Planejamento em quatro etapas
+
+| Etapa | Entrega | Como verificar |
+| --- | --- | --- |
+| 1. Catálogo | Um cadastro por console, em ordem alfabética, com um executável e uma pasta de ROMs. | Cadastrar dois consoles e conferir a ordem e o filtro de arquivos de cada biblioteca. |
+| 2. Interface de TV | Biblioteca em tela cheia, foco visível, navegação por controle e aba Help. | Percorrer os consoles, jogos e páginas de ajuda usando apenas o controle. |
+| 3. Sessão de jogo | Iniciar o emulador com a ROM e recuperar a seleção quando o processo terminar. | Jogar, fechar pelo controle e abrir outro título. |
+| 4. Steam e transmissão | Executável gráfico, instruções de Big Picture e roteiro de teste remoto. | Completar o percurso no cliente Steam Link, verificando imagem, áudio e controle durante o jogo e depois de sair. |
+
+## Instalar e executar
+
+No Windows x64 com .NET Framework 4.8 e Windows PowerShell 5.1, clone ou baixe o repositório. Abra o PowerShell na pasta do projeto e execute:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
+.\build\Gameflix.exe
+```
+
+A pasta `build` é portátil. Mantenha `Gameflix.exe` e `consoles.xml` juntos em uma pasta de sua escolha. A primeira compilação copia o exemplo para lá. Compilações seguintes preservam o seu cadastro. O exemplo Super Nintendo aparece na tela inicial e aguarda seus arquivos.
+
+## Adicionar um emulador
+
+Edite o **consoles.xml ao lado do executável**. Dentro de `<biblioteca>`, adicione um bloco por console. Para trocar o emulador de um console existente, edite o próprio bloco.
+
+```xml
+<console nome="Meu console" emulador="emuladores\meu-console\player.exe"
+         roms="roms\meu-console" extensoes=".rom,.bin">
+  <arg>{rom}</arg>
+</console>
+```
+
+- **nome** identifica o console na biblioteca. Nomes repetidos, inclusive com diferenças de maiúsculas, geram um aviso.
+- **emulador** aponta para o executável que permanece ativo durante a partida. Configure vídeo, áudio, controle e saída pelo controle no próprio emulador antes do primeiro uso.
+- **roms** aponta para a pasta dos jogos desse console. Os dois caminhos aceitam endereços absolutos ou relativos à pasta do XML.
+- **extensoes** lista os formatos aceitos, com ponto e separados por vírgulas. Para jogos em disco, indique o arquivo de entrada usado pelo emulador, por exemplo `.cue` quando cada disco possui um par CUE/BIN.
+- Cada **arg** representa um argumento na ordem esperada pelo emulador. Use `{rom}` em um argumento próprio. Caminhos com espaços dispensam aspas adicionais. Se o emulador exigir um parâmetro de tela cheia, inclua-o conforme a documentação dele. Escreva `&amp;` para representar um & no XML.
+
+Salve e pressione **Y** na lista de consoles. A aba **Help** também contém o guia de cadastro.
+
+## Adicionar jogos
+
+Crie a pasta indicada em `roms` e copie os jogos diretamente para ela. O Gameflix lê o primeiro nível da pasta, ignora diferenças de maiúsculas na extensão e ordena os títulos pelo nome do arquivo. Para atualizar, abra o console ou pressione **Y** na lista de jogos. Arquivos compactados só funcionam quando o emulador aceita o formato e a extensão está cadastrada.
+
+## Controles
+
+| Ação | Controle XInput ou Steam Input | Teclado |
+| --- | --- | --- |
+| Selecionar | Direcional ou analógico esquerdo | Setas |
+| Abrir console ou iniciar jogo | A | Enter |
+| Voltar ou abrir confirmação de saída | B | Esc |
+| Alternar Biblioteca e Help | LB ou RB | Tab |
+| Mudar página do Help | Direcional | Setas |
+| Atualizar lista atual | Y | F5 |
+
+Durante a partida, o emulador recebe os comandos. Atribua uma combinação à ação **encerrar emulador** nele. O Gameflix aguarda o encerramento do processo para recuperar o foco.
+
+## Steam Big Picture e Remote Play
+
+1. Na Steam do PC com os emuladores, use **Jogos → Adicionar um jogo não Steam à biblioteca**. Procure o `Gameflix.exe` na pasta definitiva. [Guia da Valve](https://help.steampowered.com/en/faqs/view/4B8B-9697-2338-40EC)
+2. Abra o atalho pelo Big Picture. Para controles gerenciados pela Steam, use Steam Input com layout **Gamepad**. Inicie um jogo e teste o retorno antes de conectar o cliente.
+3. Ative **Remote Play** nas configurações da Steam no PC. Pareie o Steam Link no dispositivo cliente, conecte-se ao PC e escolha Gameflix na biblioteca.
+4. No cliente, confira o controle no menu, imagem e áudio da partida, o atalho de saída do emulador e o retorno à biblioteca. Repita com cada emulador, pois a captura depende da janela e do renderizador dele.
+
+A Valve informa que o streaming de jogos não Steam pode funcionar e fica fora do suporte oficial. A validação de ponta a ponta depende do PC, do cliente e dos emuladores utilizados. [Documentação do Steam Remote Play](https://help.steampowered.com/en/faqs/view/0689-74B8-92AC-10F2)
+
+## Diagnóstico
+
+| Sintoma | O que conferir |
+| --- | --- |
+| Biblioteca vazia | Abra o Help, confira a pasta do XML ativo, as extensões e a localização dos arquivos. |
+| Erro ao abrir jogo | Confira o executável, os argumentos e o arquivo da ROM. O aviso aparece na biblioteca. |
+| Emulador abre seu menu ou outra janela | Configure a inicialização direta da ROM e tela cheia nele. Aponte para o processo do emulador em vez de um atualizador ou launcher intermediário. |
+| A transmissão mostra o desktop ou perde o controle | Teste o mesmo atalho no host, mantenha Steam, Gameflix e emulador com o mesmo nível de privilégio e experimente o modo janela sem bordas do emulador. |
+| O controle navega no menu mas falha no jogo | Configure a entrada no próprio emulador e verifique o layout Gamepad do atalho Steam. |
+
+## Desenvolvimento e validação
+
+`src/Catalog.cs` lê o XML, filtra jogos e inicia processos. `src/Gameflix.cs` implementa as telas e o ciclo da sessão. `src/Pad.cs` lê controles XInput. O build usa o compilador do .NET Framework do Windows.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\test.ps1
+```
+
+O teste cria um catálogo temporário e um executável de teste para verificar ordenação, nomes duplicados, extensões e passagem de argumentos com espaços. Para validar o uso na TV, execute também as verificações das quatro etapas com seu controle e um jogo configurado.

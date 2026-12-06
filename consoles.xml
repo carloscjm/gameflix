@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<biblioteca>
+  <!-- Copie este bloco para cada console. Use o executável real do emulador. -->
+  <console nome="Super Nintendo" emulador="emuladores\snes\snes9x-x64.exe" roms="roms\snes" extensoes=".sfc,.smc">
+    <arg>{rom}</arg>
+  </console>
+</biblioteca>

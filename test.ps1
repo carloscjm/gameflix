@@ -1,0 +1,42 @@
+$ErrorActionPreference = 'Stop'
+Set-Location $PSScriptRoot
+& .\build.ps1
+$dir = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid()))
+try {
+    Copy-Item build\Gameflix.exe $dir
+    $fixture = Join-Path $dir 'emulador teste.exe'
+    Add-Type -TypeDefinition 'using System.IO; class Fixture { static void Main(string[] args) { File.WriteAllLines("recebido.txt", args); } }' -OutputAssembly $fixture -OutputType WindowsApplication
+    @'
+<biblioteca>
+ <console nome="Zeta" emulador="emulador teste.exe" roms="." extensoes=".rom"><arg>--fullscreen</arg><arg>{rom}</arg></console>
+ <console nome="Alfa" emulador="emulador teste.exe" roms="." extensoes=".rom"><arg>{rom}</arg></console>
+</biblioteca>
+'@ | Set-Content (Join-Path $dir consoles.xml)
+    $rom = Join-Path $dir 'Meu jogo.ROM'
+    New-Item -ItemType File -Path $rom | Out-Null
+    $asm = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes((Join-Path $dir Gameflix.exe)))
+    $tipo = $asm.GetType('Sistema')
+    $ler = $tipo.GetMethod('Ler', [Reflection.BindingFlags]'NonPublic, Static')
+    $xml = Join-Path $dir consoles.xml
+    $sistemas = $ler.Invoke($null, [string[]]@($xml))
+    $nome = $tipo.GetField('Nome', [Reflection.BindingFlags]'NonPublic, Instance')
+    if ($sistemas.Count -ne 2 -or $nome.GetValue($sistemas[0]) -ne 'Alfa') { throw 'Ordenação' }
+    $jogos = $tipo.GetMethod('Jogos', [Reflection.BindingFlags]'NonPublic, Instance').Invoke($sistemas[1], @())
+    if ($jogos.Count -ne 1 -or $jogos[0] -ne $rom) { throw 'Filtro de ROMs' }
+    $p = $tipo.GetMethod('Iniciar', [Reflection.BindingFlags]'NonPublic, Instance').Invoke($sistemas[1], [string[]]@($rom))
+    if (!$p.WaitForExit(5000)) { throw 'Processo ainda ativo' }
+    $argsRecebidos = Get-Content (Join-Path $dir recebido.txt)
+    if ($argsRecebidos.Count -ne 2 -or $argsRecebidos[0] -ne '--fullscreen' -or $argsRecebidos[1] -ne $rom) { throw 'Argumentos' }
+    (Get-Content $xml -Raw).Replace('Zeta', 'alfa') | Set-Content $xml
+    $duplicado = $false
+    try { $ler.Invoke($null, [string[]]@($xml)) } catch { $duplicado = $_.Exception.GetBaseException().Message -like 'Console repetido*' }
+    if (!$duplicado) { throw 'Console duplicado aceito' }
+    Write-Host 'OK: catálogo, ordem, duplicidade, filtro, processo e argumentos.'
+} finally {
+    $alvo = [IO.Path]::GetFullPath($dir.FullName)
+    if ([IO.Path]::GetDirectoryName($alvo).TrimEnd('\') -eq [IO.Path]::GetTempPath().TrimEnd('\') -and $dir.Name -match '^[0-9a-f-]{36}$') {
+        Remove-Item -LiteralPath $alvo -Recurse -Force
+    }
+}
+
+
