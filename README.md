@@ -76,7 +76,7 @@ Em Configurações, selecione a pasta que já contém seus jogos. O Gameflix lê
 
 ## Controles
 
-O Gameflix também lê o DualSense diretamente pelo Windows via USB ou Bluetooth. O cabeçalho indica a entrada detectada. Com o perfil PlayStation, use **×** para abrir, **○** para voltar, **△** para atualizar e **L1** para o Help e **R1** para Configurações. O direcional e o analógico esquerdo movem a seleção. Quando a Steam apresenta um controle XInput virtual, o Gameflix prioriza esse perfil.
+O Gameflix também lê o DualSense diretamente pelo Windows via USB ou Bluetooth. O cabeçalho indica a entrada detectada. Com o perfil PlayStation, use **×** para abrir, **○** para voltar, **△** para atualizar e **L1** para o Help e **R1** para Configurações. O direcional e o analógico esquerdo movem a seleção. No menu, o Gameflix acompanha os comandos do DualSense e do XInput mesmo quando a Steam mantém um controle virtual ocioso.
 
 | Ação | Controle XInput ou Steam Input | Teclado |
 | --- | --- | --- |

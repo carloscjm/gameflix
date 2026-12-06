@@ -83,7 +83,12 @@ internal static class Pad
         return resultado;
     }
 
-    static int LerHid()
+    internal static void AtualizarDispositivos()
+    {
+        proximaBusca = 0;
+    }
+
+    static int LerHid(out int sonyBotoes, out string tipo)
     {
         if (relogio.ElapsedMilliseconds >= proximaBusca)
         {
@@ -98,21 +103,52 @@ internal static class Pad
             proximaBusca = relogio.ElapsedMilliseconds + 1500;
         }
         int botoes = 0;
-        Fonte = "Nenhum controle detectado";
+        tipo = "Nenhum controle detectado";
+        sonyBotoes = 0;
         foreach (var item in dispositivos)
         {
             var e = new Joystick { tamanho = (uint)Marshal.SizeOf(typeof(Joystick)), flags = 0xC3 };
             if (joyGetPosEx(item.Key, ref e) != 0) continue;
             var c = item.Value;
             bool sony = c.fabricante == 0x054c;
-            Fonte = sony ? "Controle PlayStation" : "Controle HID";
-            botoes |= MapearHid(e.botoes, (c.flags & 16) != 0 ? e.pov : 65535u, sony);
-            botoes |= Direcao(e.x, c.xmin, c.xmax, 4, 8) | Direcao(e.y, c.ymin, c.ymax, 1, 2);
+            if (sony || tipo != "Controle PlayStation") tipo = sony ? "Controle PlayStation" : "Controle HID";
+            int estado = MapearHid(e.botoes, (c.flags & 16) != 0 ? e.pov : 65535u, sony);
+            estado |= Direcao(e.x, c.xmin, c.xmax, 4, 8) | Direcao(e.y, c.ymin, c.ymax, 1, 2);
+            botoes |= estado;
+            if (sony) sonyBotoes |= estado;
         }
         return botoes;
     }
 
-    internal static int Ler()
+    // Track edges independently: a held virtual button cannot mask a new physical press.
+    internal sealed class EntradaMenu
+    {
+        int hidAnterior, xAnterior;
+        internal bool UsouXInput { get; private set; }
+        long ultimo = -1000;
+        int ultimoComando;
+
+        internal int Novos(int hid, int xinput, long agora)
+        {
+            int h = hid & ~hidAnterior, x = xinput & ~xAnterior;
+            hidAnterior = hid;
+            xAnterior = xinput;
+            if ((h | x) == 0) return 0;
+            // Steam may mirror a single press on the other API one or two frames later.
+            if (agora - ultimo < 80 && UsouXInput && x == 0) h &= ~ultimoComando;
+            if (agora - ultimo < 80 && !UsouXInput && h == 0) x &= ~ultimoComando;
+            if ((h | x) == 0) return 0;
+            UsouXInput = x != 0;
+            ultimo = agora;
+            ultimoComando = UsouXInput ? x : h;
+            return ultimoComando;
+        }
+    }
+
+    static readonly EntradaMenu entradaMenu = new EntradaMenu();
+    static int partidaAnterior;
+
+    internal static int Ler(bool emPartida)
     {
         int botoes = 0;
         bool xinput = false;
@@ -128,15 +164,18 @@ internal static class Pad
             if (e.lx < -18000) botoes |= 4;
             if (e.lx > 18000) botoes |= 8;
         }
-        int hid = LerHid();
-        if (xinput)
-        {
-            botoes |= hid & Touchpad;
-            Fonte = "Controle XInput";
-        }
-        else botoes = hid;
-        // Optional per-shortcut Steam Input binding for a virtual controller without a touchpad.
-        if (GetAsyncKeyState(0x7A) < 0) botoes |= Touchpad; // F11
-        return botoes;
+        string tipo;
+        int sony;
+        int hid = LerHid(out sony, out tipo);
+        int novosMenu = entradaMenu.Novos(xinput ? sony : hid, botoes, relogio.ElapsedMilliseconds);
+        if (!xinput) Fonte = tipo;
+        else if (tipo != "Controle PlayStation" || entradaMenu.UsouXInput) Fonte = "Controle XInput";
+        else Fonte = tipo;
+        // Preserve the Steam layout for game shortcuts, including the independent touchpad.
+        int partida = xinput ? botoes | (hid & Touchpad) : hid;
+        if (GetAsyncKeyState(0x7A) < 0) partida |= Touchpad;
+        int novosPartida = partida & ~partidaAnterior;
+        partidaAnterior = partida;
+        return emPartida ? novosPartida : novosMenu;
     }
 }

@@ -21,6 +21,15 @@ try {
         if ($resultado -ne $caso[2]) { throw "Mapeamento PlayStation incorreto: $caso" }
     }
     $tipo = $asm.GetType('Sistema')
+    $entrada = $asm.GetType('Pad+EntradaMenu')
+    $leitor = [Activator]::CreateInstance($entrada,$true)
+    $novos = $entrada.GetMethod('Novos',[Reflection.BindingFlags]'NonPublic, Instance')
+    # HID and XInput mirror the first press. XInput then stays held while HID is released and pressed again.
+    foreach ($amostra in @(@(4096,0,100,4096), @(4096,4096,132,0), @(0,4096,164,0), @(4096,4096,196,4096),
+                            @(0,0,228,0), @(0,8192,260,8192), @(8192,8192,292,0), @(0,0,324,0), @(1,0,356,1))) {
+        $evento = $novos.Invoke($leitor,@([int]$amostra[0],[int]$amostra[1],[long]$amostra[2]))
+        if ($evento -ne $amostra[3]) { throw "Falha na recuperação do controle: $amostra" }
+    }
     $ler = $tipo.GetMethod('Ler', [Reflection.BindingFlags]'NonPublic, Static')
     $xml = Join-Path $dir consoles.xml
     $sistemas = $ler.Invoke($null, [string[]]@($xml))

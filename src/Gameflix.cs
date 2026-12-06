@@ -12,7 +12,7 @@ internal sealed partial class Gameflix : Form
     Tela tela;
     List<Sistema> sistemas = new List<Sistema>();
     List<string> jogos = new List<string>();
-    int console, jogo, pagina, anterior;
+    int console, jogo, pagina;
     string aviso = "";
     Process sessao;
     Sistema ativo, proximo;
@@ -94,10 +94,8 @@ internal sealed partial class Gameflix : Form
     void Atualizar()
     {
         string fonteAnterior = Pad.Fonte;
-        int botoes = Pad.Ler();
+        int novos = Pad.Ler(sessao != null && !noMenu);
         if (Pad.Fonte != fonteAnterior) Invalidate();
-        int novos = botoes & ~anterior;
-        anterior = botoes;
         if (sessao != null && sessao.HasExited)
         {
             bool concluir = fechando;
@@ -127,7 +125,7 @@ internal sealed partial class Gameflix : Form
             ComandoDaPartida(novos);
             return;
         }
-        if (!ContainsFocus) return;
+        if (!ContainsFocus && JanelaJogo.GetForegroundWindow() != Handle) return;
         if ((novos & 16) != 0 && tela == Tela.Jogos) Acao(Keys.F3);
         else if ((novos & 32) != 0 && tela == Tela.Jogos) Acao(Keys.F4);
         else if ((novos & 16384) != 0 && noMenu) Acao(Keys.F6);
@@ -140,6 +138,12 @@ internal sealed partial class Gameflix : Form
         else if ((novos & 2) != 0) Acao(Keys.Down);
         else if ((novos & 4) != 0) Acao(Keys.Left);
         else if ((novos & 8) != 0) Acao(Keys.Right);
+    }
+
+    protected override void WndProc(ref Message m)
+    {
+        if (m.Msg == 0x0219) Pad.AtualizarDispositivos(); // WM_DEVICECHANGE
+        base.WndProc(ref m);
     }
 
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
