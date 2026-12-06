@@ -71,7 +71,9 @@ internal sealed class Gameflix : Form
 
     void Atualizar()
     {
+        string fonteAnterior = Pad.Fonte;
         int botoes = Pad.Ler();
+        if (Pad.Fonte != fonteAnterior) Invalidate();
         int novos = botoes & ~anterior;
         anterior = botoes;
         if (sessao != null)
@@ -163,6 +165,7 @@ internal sealed class Gameflix : Form
         using (var fundo = new LinearGradientBrush(new Rectangle(0, 0, 1280, 720), Color.FromArgb(23, 48, 60), BackColor, 35f))
             g.FillRectangle(fundo, 0, 0, 1280, 720);
         Texto(g, "GAMEFLIX", 24, verde, 64, 40, 220, 42, true);
+        Texto(g, Pad.Fonte ?? "", 19, gelo, 260, 44, 460, 36);
         Texto(g, "Biblioteca", 22, tela == Tela.Help ? gelo : branco, 876, 40, 140, 42);
         Texto(g, "Help", 22, tela == Tela.Help ? branco : gelo, 1040, 40, 120, 42);
         string titulo = tela == Tela.Jogos ? sistemas[console].Nome : tela == Tela.Help ? titulos[pagina] : tela == Tela.Sair ? "Sair do Gameflix?" : "Seus consoles";
@@ -193,6 +196,8 @@ internal sealed class Gameflix : Form
             }
             Texto(g, aviso, 21, Color.Wheat, 64, 565, 1152, 77);
         }
+        if (Pad.Fonte == "Controle PlayStation")
+            rodape = rodape.Replace("A /", "× /").Replace("B /", "○ /").Replace("LB /", "L1 /").Replace("Y /", "△ /");
         Texto(g, rodape, 21, gelo, 64, 649, 1170, 52);
     }
 }

@@ -47,6 +47,8 @@ Crie a pasta indicada em `roms` e copie os jogos diretamente para ela. O Gamefli
 
 ## Controles
 
+O Gameflix também lê o DualSense diretamente pelo Windows via USB ou Bluetooth. O cabeçalho indica a entrada detectada. Com o perfil PlayStation, use **×** para abrir, **○** para voltar, **△** para atualizar e **L1/R1** para o Help. O direcional e o analógico esquerdo movem a seleção. Quando a Steam apresenta um controle XInput virtual, o Gameflix prioriza esse perfil.
+
 | Ação | Controle XInput ou Steam Input | Teclado |
 | --- | --- | --- |
 | Selecionar | Direcional ou analógico esquerdo | Setas |
@@ -79,7 +81,7 @@ A Valve informa que o streaming de jogos não Steam pode funcionar e fica fora d
 
 ## Desenvolvimento e validação
 
-`src/Catalog.cs` lê o XML, filtra jogos e inicia processos. `src/Gameflix.cs` implementa as telas e o ciclo da sessão. `src/Pad.cs` lê controles XInput. O build usa o compilador do .NET Framework do Windows.
+`src/Catalog.cs` lê o XML, filtra jogos e inicia processos. `src/Gameflix.cs` implementa as telas e o ciclo da sessão. `src/Pad.cs` lê controles XInput e joysticks pela API multimídia do Windows. O build usa o compilador do .NET Framework do Windows.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\test.ps1
