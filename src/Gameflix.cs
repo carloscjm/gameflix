@@ -335,7 +335,6 @@ internal sealed partial class Gameflix : Form
     void Acao(Keys tecla)
     {
         if (fechando) return;
-        SomMenu.Navegar(tecla);
         if (confirmar) { Decidir(tecla); return; }
         if (teclado) { NavegarTeclado(tecla); return; }
         if (tecla == Keys.F6 && noMenu) { Retomar(); return; }
