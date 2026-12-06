@@ -28,7 +28,7 @@ Clique em **Configurações** no topo da biblioteca ou pressione **F2**, **RB** 
 
 - **Adicionar console** abre o cadastro. Dê um nome, escolha o executável do emulador e a pasta dos jogos, informe os formatos aceitos e salve. O argumento padrão passa o arquivo do jogo ao emulador.
 - **Editar console** abre o cadastro selecionado. Ao salvar, o Gameflix atualiza o XML ao lado do executável. Alterar a pasta aponta a biblioteca para o novo local. Os arquivos existentes continuam na pasta de origem.
-- **Adicionar ROMs** abre o seletor de arquivos para o console selecionado. Escolha um ou vários jogos. A importação copia os arquivos e mostra quantos foram adicionados ou já existiam. Para discos com arquivos auxiliares, mantenha o conjunto completo na pasta do console.
+- **Escolher pasta de ROMs…** vincula a pasta existente ao console selecionado. A biblioteca lê os jogos diretamente desse caminho, inclusive em outra unidade. Mantenha a unidade disponível para jogar.
 - **Voltar à biblioteca** retorna ao console selecionado. Use mouse ou teclado nos campos e seletores do Windows. Na tela de configurações, o direcional vertical muda o foco e o horizontal escolhe o console quando a lista está em foco.
 
 ## Cadastro manual opcional
@@ -52,7 +52,7 @@ Salve e pressione **Y** na lista de consoles. A aba **Help** também contém o g
 
 ## Adicionar jogos
 
-Crie a pasta indicada em `roms` e copie os jogos diretamente para ela. O Gameflix lê o primeiro nível da pasta, ignora diferenças de maiúsculas na extensão e ordena os títulos pelo nome do arquivo. Para atualizar, abra o console ou pressione **Y** na lista de jogos. Arquivos compactados só funcionam quando o emulador aceita o formato e a extensão está cadastrada.
+Em Configurações, selecione a pasta que já contém seus jogos. O Gameflix lê o primeiro nível da pasta, ignora diferenças de maiúsculas na extensão e ordena os títulos pelo nome do arquivo. Para atualizar, abra o console ou pressione **Y**, **△** ou **F5** na lista de jogos. Arquivos compactados só funcionam quando o emulador aceita o formato e a extensão está cadastrada.
 
 ## Controles
 

@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 & .\build.ps1
 $dir = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid()))
@@ -46,7 +46,7 @@ try {
         ($campos.Controls | Where-Object Text -eq 'Adicionar console').PerformClick()
         $ui.GetField('nome', $instance).GetValue($panel).Text = 'Console teste'
         $ui.GetField('exe', $instance).GetValue($panel).Text = $fixture
-        $ui.GetField('pasta', $instance).GetValue($panel).Text = 'jogos'
+        $ui.GetField('pasta', $instance).GetValue($panel).Text = '.'
         $ui.GetField('formatos', $instance).GetValue($panel).Text = 'ROM'
         ($campos.Controls | Where-Object Text -eq 'Salvar console').PerformClick()
         ($campos.Controls | Where-Object Text -eq 'Editar console').PerformClick()
@@ -54,13 +54,19 @@ try {
         ($campos.Controls | Where-Object Text -eq 'Salvar console').PerformClick()
         $lista = $ler.Invoke($null, [string[]]@($xml))
         if ($lista.Count -ne 3 -or $nome.GetValue($lista[1]) -ne 'Console editado') { throw 'Cadastro pela interface' }
-        $importar = $tipo.GetMethod('Importar', $instance)
-        if (!$importar.Invoke($lista[1], [string[]]@($rom))) { throw 'Importação' }
-        if ($importar.Invoke($lista[1], [string[]]@($rom))) { throw 'ROM duplicada' }
+        $origem = New-Item -Type Directory -Path (Join-Path $dir 'Coleção externa')
+        $externa = Join-Path $origem 'Outro jogo.ROM'
+        New-Item -Type File -Path $externa | Out-Null
+        $vincular = $tipo.GetMethod('VincularPasta', [Reflection.BindingFlags]'NonPublic, Static')
+        $vincular.Invoke($null, [string[]]@($xml, 'Console editado', $origem.FullName))
+        $lista = $ler.Invoke($null, [string[]]@($xml))
         $biblioteca = $tipo.GetMethod('Jogos', $instance).Invoke($lista[1], @())
-        if ($biblioteca.Count -ne 1 -or !(Test-Path $rom)) { throw 'Biblioteca importada' }
+        if ($biblioteca.Count -ne 1 -or $biblioteca[0] -ne $externa) { throw 'Leitura da pasta vinculada' }
+        $p = $tipo.GetMethod('Iniciar', $instance).Invoke($lista[1], [string[]]@($biblioteca[0]))
+        if (!$p.WaitForExit(5000) -or (Get-Content -Encoding UTF8 (Join-Path $dir recebido.txt)) -ne $externa) { throw 'Execução pelo caminho original' }
+        if (!(Test-Path $rom) -or (Test-Path (Join-Path $dir 'Outro jogo.ROM'))) { throw 'Cópia ou movimentação inesperada' }
     } finally { $form.Dispose() }
-    (Get-Content $xml -Raw).Replace('Zeta', 'alfa') | Set-Content $xml
+    (Get-Content $xml -Raw -Encoding UTF8).Replace('Zeta', 'alfa') | Set-Content $xml -Encoding UTF8
     $duplicado = $false
     try { $ler.Invoke($null, [string[]]@($xml)) } catch { $duplicado = $_.Exception.GetBaseException().Message -like 'Console repetido*' }
     if (!$duplicado) { throw 'Console duplicado aceito' }

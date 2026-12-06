@@ -56,11 +56,35 @@ internal sealed class Sistema
         string baseDir = Path.GetDirectoryName(Path.GetFullPath(arquivo));
         if (!File.Exists(Path.Combine(baseDir, exe)) || !exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
             throw new FormatException("Escolha um executável de emulador (.exe) que exista neste PC.");
+        if (!Directory.Exists(Path.Combine(baseDir, pasta))) throw new DirectoryNotFoundException("Escolha uma pasta de ROMs disponível.");
         var ext = formatos.Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries)
             .Select(e => "." + e.TrimStart('.').ToLowerInvariant()).Distinct().ToArray();
         if (ext.Length == 0 || ext.Any(e => e.Length < 2 || e.Skip(1).Any(c => !char.IsLetterOrDigit(c))))
             throw new FormatException("Informe os formatos dos jogos, por exemplo .sfc, .smc.");
         if (!args.Contains("{rom}")) throw new FormatException("Inclua {rom} em uma linha dos argumentos.");
+        AtualizarCadastro(arquivo, original, delegate(XElement raiz, XElement el) {
+            if (raiz.Elements("console").Any(c => c != el && string.Equals(((string)c.Attribute("nome") ?? "").Trim(), nome, StringComparison.OrdinalIgnoreCase)))
+                throw new FormatException("Já existe um console com esse nome.");
+            if (el == null) { el = new XElement("console"); raiz.Add(el); }
+            el.SetAttributeValue("nome", nome);
+            el.SetAttributeValue("emulador", exe);
+            el.SetAttributeValue("roms", pasta);
+            el.SetAttributeValue("extensoes", string.Join(",", ext));
+            el.Elements("arg").Remove();
+            el.Add(args.Select(a => new XElement("arg", a)));
+        });
+    }
+
+    internal static void VincularPasta(string arquivo, string nome, string pasta)
+    {
+        if (!Directory.Exists(pasta)) throw new DirectoryNotFoundException("Escolha uma pasta de ROMs disponível.");
+        AtualizarCadastro(arquivo, nome, delegate(XElement raiz, XElement el) {
+            el.SetAttributeValue("roms", Path.GetFullPath(pasta));
+        });
+    }
+
+    static void AtualizarCadastro(string arquivo, string original, Action<XElement, XElement> atualizar)
+    {
         // Serialize read-modify-write across Gameflix instances.
         using (var trava = new FileStream(arquivo + ".lock", FileMode.OpenOrCreate, FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose))
         {
@@ -69,43 +93,17 @@ internal sealed class Sistema
             var consoles = doc.Root.Elements("console");
             var el = consoles.FirstOrDefault(c => string.Equals(((string)c.Attribute("nome") ?? "").Trim(), original, StringComparison.OrdinalIgnoreCase));
             if (original != null && el == null) throw new IOException("O cadastro mudou. Reabra Configurações.");
-            if (consoles.Any(c => c != el && string.Equals(((string)c.Attribute("nome") ?? "").Trim(), nome, StringComparison.OrdinalIgnoreCase)))
-                throw new FormatException("Já existe um console com esse nome.");
-            if (el == null) { el = new XElement("console"); doc.Root.Add(el); }
-            el.SetAttributeValue("nome", nome);
-            el.SetAttributeValue("emulador", exe);
-            el.SetAttributeValue("roms", pasta);
-            el.SetAttributeValue("extensoes", string.Join(",", ext));
-            el.Elements("arg").Remove();
-            el.Add(args.Select(a => new XElement("arg", a)));
-            string temp = Path.Combine(baseDir, Path.GetRandomFileName());
+            atualizar(doc.Root, el);
+            string temp = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(arquivo)), Path.GetRandomFileName());
             try
             {
                 doc.Save(temp);
                 Ler(temp);
-                Directory.CreateDirectory(Path.Combine(baseDir, pasta));
                 if (File.Exists(arquivo)) File.Replace(temp, arquivo, null);
                 else File.Move(temp, arquivo);
             }
             finally { File.Delete(temp); }
         }
-    }
-
-    internal bool Importar(string origem)
-    {
-        if (!Extensoes.Contains(Path.GetExtension(origem))) throw new FormatException("Formato incompatível com " + Nome + ".");
-        Directory.CreateDirectory(Pasta);
-        string destino = Path.Combine(Pasta, Path.GetFileName(origem));
-        if (File.Exists(destino)) return false;
-        string temp = Path.Combine(Pasta, Guid.NewGuid().ToString("N") + ".part");
-        try
-        {
-            File.Copy(origem, temp);
-            try { File.Move(temp, destino); }
-            catch (IOException) { if (!File.Exists(destino)) throw; return false; }
-            return true;
-        }
-        finally { File.Delete(temp); }
     }
 
     // Windows CommandLineToArgvW quoting, including trailing backslashes.

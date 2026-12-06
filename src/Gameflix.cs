@@ -22,7 +22,7 @@ internal sealed class Gameflix : Form
     readonly string[] titulos = { "Adicionar um console", "Adicionar uma ROM", "Jogar pela Steam" };
     readonly string[] guias = {
         "Abra Configurações pelo topo da biblioteca, por R1/RB ou por F2. Escolha Adicionar console, informe o nome e selecione o executável do emulador e a pasta dos jogos. Informe os formatos aceitos e salve. Para alterar o cadastro, selecione o console e escolha Editar console.",
-        "Em Configurações, selecione o console e escolha Adicionar ROMs. Selecione um ou vários arquivos no PC. Eles serão copiados para a pasta do console. Volte à biblioteca e abra o console para jogar.",
+        "Em Configurações, selecione o console e escolha a pasta onde suas ROMs já estão. Abra o console na biblioteca para ver os arquivos compatíveis dessa pasta. Para atualizar a lista de jogos, pressione Y, triângulo ou F5.",
         "Adicione Gameflix.exe à biblioteca Steam como jogo não Steam e inicie pelo Big Picture. Use o layout Gamepad no Steam Input. Configure tela cheia e um atalho de controle para encerrar cada emulador.\n\nPara transmitir, ative Remote Play no PC e abra o Gameflix pelo Steam Link no cliente. Ao fechar o emulador, você volta à biblioteca."
     };
 
@@ -65,7 +65,7 @@ internal sealed class Gameflix : Form
         catch (Exception e)
         {
             if (tela == Tela.Jogos) jogos.Clear(); else sistemas.Clear();
-            aviso = e is DirectoryNotFoundException ? "Crie a pasta de ROMs indicada em consoles.xml." : e.Message;
+            aviso = e is DirectoryNotFoundException ? "Pasta de ROMs indisponível. Reconecte a unidade ou escolha a pasta em Configurações." : e.Message;
         }
         Invalidate();
     }

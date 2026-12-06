@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Linq;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 
 internal sealed class Configuracoes : Panel
@@ -16,7 +15,7 @@ internal sealed class Configuracoes : Panel
     ComboBox seletor;
     TextBox nome, exe, pasta, formatos, argumentos;
     string original;
-    bool editando, ocupado;
+    bool editando;
     readonly Color destaque = Color.FromArgb(108, 235, 192);
 
     internal Configuracoes(string caminho, string selecionado, Action<string> fechar)
@@ -89,7 +88,7 @@ internal sealed class Configuracoes : Panel
         seletor.Items.AddRange(sistemas.Select(s => s.Nome).ToArray());
         if (sistemas.Count > 0) seletor.SelectedIndex = Math.Max(0, seletor.FindStringExact(selecionado ?? ""));
         Botao("Editar console", delegate { Editar(Atual); }).Enabled = Atual != null;
-        Botao("Adicionar ROMs…", Importar).Enabled = Atual != null;
+        Botao("Escolher pasta de ROMs…", EscolherPasta).Enabled = Atual != null;
         Botao("Voltar à biblioteca", delegate { voltar(Atual == null ? null : Atual.Nome); });
         novo.Select();
     }
@@ -108,7 +107,7 @@ internal sealed class Configuracoes : Panel
         });
         pasta = Campo("Pasta dos jogos", s == null ? "" : s.CaminhoRoms);
         Botao("Escolher pasta…", delegate {
-            using (var dlg = new FolderBrowserDialog { Description = "Escolha a pasta da biblioteca deste console" })
+            using (var dlg = new FolderBrowserDialog { ShowNewFolderButton = false, Description = "Escolha a pasta onde estão as ROMs deste console" })
                 if (dlg.ShowDialog(this) == DialogResult.OK) pasta.Text = dlg.SelectedPath;
         });
         formatos = Campo("Formatos de ROM (exemplo: .sfc, .smc)", s == null ? "" : string.Join(", ", s.Extensoes));
@@ -119,7 +118,7 @@ internal sealed class Configuracoes : Panel
                 string salvo = nome.Text.Trim();
                 Sistema.Salvar(arquivo, original, salvo, exe.Text.Trim(), pasta.Text.Trim(), formatos.Text, argumentos.Lines);
                 Menu(salvo);
-                mensagem.Text = "Console salvo. Você já pode adicionar ROMs.";
+                mensagem.Text = "Console salvo. Abra o console na biblioteca para ver os jogos.";
             }
             catch (Exception e) { mensagem.Text = e.Message; }
         });
@@ -127,40 +126,26 @@ internal sealed class Configuracoes : Panel
         nome.Select();
     }
 
-    async void Importar()
+    void EscolherPasta()
     {
         var s = Atual;
-        if (s == null || ocupado) return;
-        string[] arquivos;
-        using (var dlg = new OpenFileDialog { Title = "Adicionar ROMs a " + s.Nome, Multiselect = true,
-            Filter = "Jogos de " + s.Nome.Replace("|", "") + "|" + string.Join(";", s.Extensoes.Select(x => "*" + x)) })
+        if (s == null) return;
+        using (var dlg = new FolderBrowserDialog { Description = "Onde estão as ROMs de " + s.Nome + "?",
+            ShowNewFolderButton = false, SelectedPath = Directory.Exists(s.Pasta) ? s.Pasta : "" })
         {
             if (dlg.ShowDialog(this) != DialogResult.OK) return;
-            arquivos = dlg.FileNames;
+            try
+            {
+                Sistema.VincularPasta(arquivo, s.Nome, dlg.SelectedPath);
+                Menu(s.Nome);
+                mensagem.Text = "Pasta de ROMs vinculada: " + dlg.SelectedPath;
+            }
+            catch (Exception e) { mensagem.Text = e.Message; }
         }
-        ocupado = true;
-        campos.Enabled = false;
-        mensagem.Text = "Copiando jogos para " + s.Nome + "…";
-        try
-        {
-            int novos = 0, existentes = 0;
-            var erros = new List<string>();
-            await Task.Run(delegate {
-                foreach (string arq in arquivos)
-                {
-                    try { if (s.Importar(arq)) novos++; else existentes++; }
-                    catch (Exception e) { erros.Add(Path.GetFileName(arq) + " — " + e.Message); }
-                }
-            });
-            mensagem.Text = string.Format("Adicionados: {0}   •   Já presentes: {1}", novos, existentes);
-            if (erros.Count > 0) mensagem.Text += "   •   Falhas: " + erros.Count + ". " + erros[0];
-        }
-        finally { ocupado = false; campos.Enabled = true; }
     }
 
     internal void Comando(Keys tecla)
     {
-        if (ocupado) return;
         if (tecla == Keys.Escape)
         {
             if (editando) Menu(original); else voltar(Atual == null ? null : Atual.Nome);
