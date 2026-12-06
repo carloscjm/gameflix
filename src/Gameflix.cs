@@ -20,6 +20,8 @@ internal sealed class Gameflix : Form
     bool noMenu, confirmar, fechando, salvarDisponivel;
     int escolha;
     readonly Stopwatch espera = new Stopwatch();
+    readonly Stopwatch entregaFoco = new Stopwatch();
+    readonly Stopwatch focoEstavel = new Stopwatch();
     readonly Button retomar = new Button();
     Configuracoes config;
     readonly Timer timer = new Timer { Interval = 32 };
@@ -99,11 +101,12 @@ internal sealed class Gameflix : Form
             if (sessao.ExitCode != 0) aviso = "O emulador encerrou com código " + sessao.ExitCode + ".";
             sessao.Dispose();
             sessao = null;
+            entregaFoco.Reset();
             noMenu = confirmar = fechando = retomar.Visible = false;
             if (concluir && proximo == null) { Close(); return; }
             if (config != null) config.Show();
-            Activate();
             if (concluir) Iniciar(proximo, proximaRom);
+            else Activate();
             Invalidate();
             return;
         }
@@ -117,6 +120,7 @@ internal sealed class Gameflix : Form
         }
         if (sessao != null && !noMenu)
         {
+            if (entregaFoco.IsRunning) ConferirFoco();
             if ((botoes & 48) == 48 && (novos & 48) != 0)
             {
                 AbrirMenu();
@@ -159,6 +163,7 @@ internal sealed class Gameflix : Form
             ativo = sistema;
             romAtiva = rom;
             retomar.Text = "▶  Retomar • " + Path.GetFileNameWithoutExtension(rom);
+            EntregarFoco();
         }
         catch (Exception e) { aviso = e.Message; }
     }
@@ -169,6 +174,7 @@ internal sealed class Gameflix : Form
         IntPtr janela = sessao.MainWindowHandle;
         if (janela == IntPtr.Zero || JanelaJogo.GetForegroundWindow() != janela) return;
         JanelaJogo.ShowWindowAsync(janela, 6);
+        entregaFoco.Reset();
         noMenu = true;
         retomar.Visible = true;
         retomar.BringToFront();
@@ -179,12 +185,31 @@ internal sealed class Gameflix : Form
     void Retomar()
     {
         if (sessao == null || sessao.HasExited || confirmar || fechando) return;
-        sessao.Refresh();
-        IntPtr janela = sessao.MainWindowHandle;
-        if (janela == IntPtr.Zero) { aviso = "A janela do emulador está indisponível."; Invalidate(); return; }
-        JanelaJogo.ShowWindowAsync(janela, 9);
-        JanelaJogo.SetForegroundWindow(janela);
+        EntregarFoco();
+    }
+
+    void EntregarFoco()
+    {
         noMenu = retomar.Visible = false;
+        focoEstavel.Reset();
+        entregaFoco.Restart();
+        Invalidate();
+    }
+
+    void ConferirFoco()
+    {
+        if (JanelaJogo.Focar(sessao))
+        {
+            focoEstavel.Start();
+            if (focoEstavel.ElapsedMilliseconds >= 300) entregaFoco.Reset();
+            return;
+        }
+        focoEstavel.Reset();
+        if (entregaFoco.ElapsedMilliseconds < 10000) return;
+        entregaFoco.Reset();
+        noMenu = retomar.Visible = true;
+        retomar.BringToFront();
+        aviso = "Não foi possível ativar a janela do jogo. Selecione Retomar para tentar novamente.";
         Invalidate();
     }
 

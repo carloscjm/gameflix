@@ -8,6 +8,23 @@ internal static class JanelaJogo
     [DllImport("user32.dll")] internal static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] internal static extern bool SetForegroundWindow(IntPtr janela);
     [DllImport("user32.dll")] internal static extern bool ShowWindowAsync(IntPtr janela, int comando);
+    [DllImport("user32.dll")] static extern bool IsIconic(IntPtr janela);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr janela, out uint processo);
+
+    internal static bool Focar(Process jogo)
+    {
+        IntPtr frente = GetForegroundWindow();
+        uint id;
+        GetWindowThreadProcessId(frente, out id);
+        if (id == jogo.Id && !IsIconic(frente)) return true;
+        jogo.Refresh();
+        if (jogo.HasExited) return false;
+        IntPtr janela = jogo.MainWindowHandle;
+        if (janela == IntPtr.Zero) return false;
+        if (IsIconic(janela)) ShowWindowAsync(janela, 9);
+        SetForegroundWindow(janela);
+        return false; // Verify the foreground owner on the next UI tick.
+    }
     [DllImport("user32.dll")] static extern IntPtr SendMessageTimeout(IntPtr janela, uint mensagem, IntPtr comando,
         IntPtr dados, uint flags, uint tempo, out UIntPtr resultado);
 
