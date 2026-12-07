@@ -33,7 +33,7 @@ Use o direcional para percorrer as capas e confirme para abrir a biblioteca. Em 
 | PlayStation 3 | RPCS3 | Jogos em pastas e executáveis ELF/SELF |
 | Nintendo 64 | RMG | Z64, N64, V64, ZIP e 7Z |
 | GameCube | Dolphin | ISO, GCM, RVZ |
-| Mega Drive | BlastEm | MD, GEN, BIN, SMD |
+| Mega Drive | BlastEm | MD, GEN, BIN, SMD, ZIP com ROM compatível |
 | Super Nintendo | Snes9x | SFC, SMC |
 
 Os caminhos do catálogo distribuído são relativos à pasta do Gameflix. Use **Editar console** para indicar os executáveis instalados no seu PC. Ajuste BIOS, firmware e controles no emulador quando necessário. No PCSX2 1.4, use `--nogui` e `--fullscreen`; o exemplo do repositório usa os argumentos do PCSX2 Qt.
@@ -48,7 +48,7 @@ Clique em **Configurações** no topo da biblioteca ou pressione **F2**, **RB** 
 
 - **Adicionar console** abre o cadastro. Dê um nome, escolha o executável do emulador e a pasta dos jogos, informe os formatos aceitos e salve. O argumento padrão passa o arquivo do jogo ao emulador.
 - **Editar console** abre o cadastro selecionado. Ao salvar, o Gameflix atualiza o XML ao lado do executável. Alterar a pasta aponta a biblioteca para o novo local. Os arquivos existentes continuam na pasta de origem.
-- **Escolher pasta de ROMs…** vincula a pasta existente ao console selecionado. A biblioteca lê os jogos diretamente desse caminho, inclusive em outra unidade. Mantenha a unidade disponível para jogar.
+- **Escolher pasta de ROMs…** vincula a pasta existente ao console selecionado. A biblioteca lê os jogos diretamente desse caminho, inclusive em outra unidade. Mantenha a unidade disponível para jogar. No Mega Drive, arquivos `.zip` também são listados; ao abrir um deles, o Gameflix extrai temporariamente a primeira ROM compatível (`.md`, `.gen`, `.bin` ou `.smd`) e mantém o ZIP original intacto.
 - **Voltar à biblioteca** retorna ao console selecionado. Use mouse ou teclado nos campos e seletores do Windows. Na tela de configurações, o direcional vertical muda o foco e o horizontal escolhe o console quando a lista está em foco.
 
 ## Cadastro manual opcional

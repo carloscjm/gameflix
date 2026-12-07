@@ -27,7 +27,7 @@
     <arg>-e</arg>
     <arg>{rom}</arg>
   </console>
-  <console nome="Mega Drive" emulador="emuladores\megadrive\blastem.exe" roms="roms\megadrive" extensoes=".md,.gen,.bin,.smd" capa="Imagens\Mega Drive em Neon Retrô-4.png" fundo="Imagens\Imagem do ChatGPT 6 de dez. de 2026, 17_01_34-3.png" corInicio="#744724" corFim="#0E1420">
+  <console nome="Mega Drive" emulador="emuladores\megadrive\blastem.exe" roms="roms\megadrive" extensoes=".md,.gen,.bin,.smd,.zip" capa="Imagens\Mega Drive em Neon Retrô-4.png" fundo="Imagens\Imagem do ChatGPT 6 de dez. de 2026, 17_01_34-3.png" corInicio="#744724" corFim="#0E1420">
     <arg>-f</arg>
     <arg>{rom}</arg>
   </console>

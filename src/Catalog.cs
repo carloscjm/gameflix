@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Xml.Linq;
 
@@ -177,9 +178,27 @@ internal sealed class Sistema
     {
         if (!File.Exists(Executavel)) throw new FileNotFoundException("Emulador de " + Nome + " não encontrado. Em Configurações → Editar console, escolha o executável e salve.");
         if (!File.Exists(jogo)) throw new FileNotFoundException("ROM ausente: " + jogo);
-        return Process.Start(new ProcessStartInfo(Executavel, string.Join(" ", Argumentos.Select(a => Citar(a == "{rom}" ? jogo : a))))
+        string rom = jogo;
+        if (string.Equals(Path.GetExtension(jogo), ".zip", StringComparison.OrdinalIgnoreCase)) rom = ExtrairRom(jogo);
+        return Process.Start(new ProcessStartInfo(Executavel, string.Join(" ", Argumentos.Select(a => Citar(a == "{rom}" ? rom : a))))
         {
             WorkingDirectory = Path.GetDirectoryName(Executavel), UseShellExecute = false, CreateNoWindow = true
         });
+    }
+
+    string ExtrairRom(string arquivo)
+    {
+        using (var stream = File.OpenRead(arquivo))
+        using (var zip = new ZipArchive(stream, ZipArchiveMode.Read))
+        {
+            var entrada = zip.Entries.FirstOrDefault(e => !string.IsNullOrEmpty(e.Name) && Extensoes.Contains(Path.GetExtension(e.Name)) && !string.Equals(Path.GetExtension(e.Name), ".zip", StringComparison.OrdinalIgnoreCase));
+            if (entrada == null) throw new InvalidDataException("O ZIP não contém uma ROM compatível com " + Nome + ".");
+            string pasta = Path.Combine(Path.GetTempPath(), "Gameflix", Path.GetFileNameWithoutExtension(arquivo) + "-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(pasta);
+            string destino = Path.Combine(pasta, Path.GetFileName(entrada.Name));
+            using (var origem = entrada.Open())
+            using (var saida = File.Create(destino)) origem.CopyTo(saida);
+            return destino;
+        }
     }
 }
