@@ -75,28 +75,52 @@ internal sealed partial class Gameflix
             Color.FromArgb(img == null ? 255 : 158, fim), 30f)) g.FillRectangle(fundo, area);
     }
 
-    int InicioGaleria { get { return Math.Max(0, Math.Min(console - 1, sistemas.Count - 3)); } }
+    int InicioGaleria { get { return Math.Max(0, console - 2); } }
 
-    static Rectangle Cartao(int coluna) { return new Rectangle(64 + 390 * coluna, 232, 372, 308); }
+    static Rectangle Cartao(int indice)
+    {
+        int distancia = indice - GameflixConsoleAtual;
+        if (distancia == 0) return new Rectangle(430, 205, 420, 366);
+        if (distancia < 0) return new Rectangle(56 + Math.Max(-1, distancia + 1) * 34, 278, 300, 258);
+        return new Rectangle(924 + Math.Min(1, distancia - 1) * 34, 278, 300, 258);
+    }
+
+    static int GameflixConsoleAtual;
 
     void Galeria(Graphics g)
     {
-        Texto(g, (console + 1) + " de " + sistemas.Count, 22, gelo, 66, 185, 400, 40);
-        for (int i = InicioGaleria; i < Math.Min(sistemas.Count, InicioGaleria + 3); i++)
+        GameflixConsoleAtual = console;
+        Texto(g, "ESCOLHA SEU CONSOLE", 20, gelo, 64, 184, 420, 32, true);
+        Texto(g, (console + 1) + " / " + sistemas.Count, 20, gelo, 1090, 184, 126, 32, true);
+        int inicio = Math.Max(0, console - 2);
+        int fim = Math.Min(sistemas.Count, console + 3);
+        for (int i = inicio; i < fim; i++)
         {
             var s = sistemas[i];
-            var r = Cartao(i - InicioGaleria);
-            using (var tinta = new SolidBrush(Color.FromArgb(225, 15, 23, 36))) g.FillRectangle(tinta, r);
-            var arte = new Rectangle(r.X, r.Y, r.Width, 246);
+            var r = Cartao(i);
+            bool foco = i == console;
+            using (var sombra = new SolidBrush(Color.FromArgb(foco ? 150 : 105, 0, 0, 0)))
+                g.FillRectangle(sombra, new Rectangle(r.X + 8, r.Y + 10, r.Width, r.Height));
+            using (var tinta = new SolidBrush(Color.FromArgb(foco ? 235 : 210, 16, 24, 40))) g.FillRectangle(tinta, r);
+            var arte = new Rectangle(r.X, r.Y, r.Width, r.Height - (foco ? 72 : 55));
             var img = Imagem(s.Capa);
             if (img != null) PreencherImagem(g, img, arte);
             else using (var grad = new LinearGradientBrush(arte, CorTema(s.CorInicio, BackColor), CorTema(s.CorFim, BackColor), 45f))
             {
                 g.FillRectangle(grad, arte);
-                Texto(g, s.Nome.Substring(0,1), 94, gelo, r.X + 28, r.Y + 53, 160, 135, true);
+                Texto(g, s.Nome.Substring(0,1), foco ? 112 : 82, gelo, r.X + 28, r.Y + 48, 160, 135, true);
             }
-            Texto(g, s.Nome, 28, branco, r.X+18, r.Bottom-51, r.Width-34, 44, i == console);
-            if (i == console) using (var contorno = new Pen(verde, 4)) g.DrawRectangle(contorno,r);
+            using (var faixa = new SolidBrush(Color.FromArgb(foco ? 225 : 205, 10, 16, 28)))
+                g.FillRectangle(faixa, r.X, r.Bottom - (foco ? 72 : 55), r.Width, foco ? 72 : 55);
+            Texto(g, s.Nome.ToUpperInvariant(), foco ? 30 : 21, branco, r.X + 18, r.Bottom - (foco ? 63 : 48), r.Width - 36, 34, foco);
+            if (foco)
+            {
+                Texto(g, "BIBLIOTECA", 17, verde, r.X + 18, r.Bottom - 30, 170, 22, true);
+                using (var contorno = new Pen(verde, 5)) g.DrawRectangle(contorno, r);
+            }
+            else using (var contorno = new Pen(Color.FromArgb(115, 111, 164, 190), 2)) g.DrawRectangle(contorno, r);
         }
+        if (console > 0) Texto(g, "‹", 54, branco, 16, 390, 42, 66, true);
+        if (console < sistemas.Count - 1) Texto(g, "›", 54, branco, 1220, 390, 42, 66, true);
     }
 }

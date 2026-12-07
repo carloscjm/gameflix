@@ -449,8 +449,8 @@ internal sealed partial class Gameflix : Form
         }
         if (tela == Tela.Consoles)
         {
-            for (int i = InicioGaleria; i < Math.Min(sistemas.Count, InicioGaleria + 3); i++)
-                if (Cartao(i - InicioGaleria).Contains((int)x, (int)y)) { console = i; Acao(Keys.Enter); return; }
+            for (int i = Math.Max(0, console - 2); i < Math.Min(sistemas.Count, console + 3); i++)
+                if (Cartao(i).Contains((int)x, (int)y)) { console = i; Acao(Keys.Enter); return; }
         }
         if (tela == Tela.Jogos && y >= 177 && y <= 227)
         {
