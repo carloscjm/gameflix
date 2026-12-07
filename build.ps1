@@ -6,6 +6,10 @@ New-Item -ItemType Directory -Force build | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'Falha na compilação' }
 New-Item -ItemType Directory -Force build\capas | Out-Null
 Copy-Item capas\*.jpg build\capas
+if (Test-Path Imagens) {
+    New-Item -ItemType Directory -Force build\Imagens | Out-Null
+    Copy-Item Imagens\* build\Imagens -Force
+}
 [xml]$modelos = Get-Content consoles.xml -Encoding UTF8 -Raw
 foreach ($perfil in $modelos.biblioteca.console) {
     New-Item -ItemType Directory -Force (Join-Path build $perfil.roms) | Out-Null

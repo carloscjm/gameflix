@@ -36,7 +36,7 @@ internal sealed partial class Gameflix
         if (imagens.TryGetValue(caminho, out bitmap)) return bitmap;
         try
         {
-            using (var img = Image.FromFile(Path.Combine(Path.GetDirectoryName(arquivo), caminho)))
+            using (var img = Image.FromFile(CaminhoImagem(caminho)))
             {
                 double fator = Math.Min(1, 1600.0 / Math.Max(img.Width, img.Height));
                 bitmap = new Bitmap(img, Math.Max(1, (int)(img.Width*fator)), Math.Max(1, (int)(img.Height*fator)));
@@ -49,6 +49,11 @@ internal sealed partial class Gameflix
         }
         imagens[caminho] = bitmap;
         return bitmap;
+    }
+
+    internal string CaminhoImagem(string caminho)
+    {
+        return Path.IsPathRooted(caminho) ? caminho : Path.GetFullPath(Path.Combine(Path.GetDirectoryName(arquivo), caminho));
     }
 
     static void PreencherImagem(Graphics g, Image img, Rectangle area)

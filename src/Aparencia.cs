@@ -9,7 +9,7 @@ internal sealed partial class Configuracoes
     Bitmap Miniatura(string caminho)
     {
         if (string.IsNullOrEmpty(caminho)) return null;
-        using (var imagem = Image.FromFile(Path.Combine(Path.GetDirectoryName(arquivo), caminho)))
+        using (var imagem = Image.FromFile(Path.IsPathRooted(caminho) ? caminho : Path.Combine(Path.GetDirectoryName(arquivo), caminho)))
         {
             double fator = Math.Min(1, 500.0 / Math.Max(imagem.Width, imagem.Height));
             return new Bitmap(imagem, Math.Max(1, (int)(imagem.Width * fator)), Math.Max(1, (int)(imagem.Height * fator)));
